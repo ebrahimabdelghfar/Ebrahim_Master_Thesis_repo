@@ -50,6 +50,11 @@ STATE_UNITS = {'v_y': 'm/s', 'omega': 'rad/s'}
 
 # Control-side timeseries, as (signal, source attribute, axis label). All three
 # share the run clock `t_run_s`, so scenarios may be overlaid on one axis.
+# Lateral-error box plot: the two controllers that hold the car on the line, and
+# the half-width of the linear window its symlog axis keeps about zero.
+BOX_CONTROLLERS = ('RUNNING_PP', 'RUNNING_MPC')
+BOX_LINTHRESH = 0.01
+
 CONTROL_SIGNALS = (
     ('e_y_m', 'tracking_series', 'Lateral error $e_y$ [m]'),
     ('v_x_mps', 'speed_series', 'Speed $v_x$ [m/s]'),
@@ -586,28 +591,64 @@ def _lap_times(cmp, scenarios):
 
 def _tracking_error_box(cmp, scenarios):
     """|e_y| distribution, one box per (scenario, active controller)."""
-    data, labels, rows = [], [], []
+    samples_of, rows = OrderedDict(), []
     for s in scenarios:
-        for controller in ('RUNNING_PP', 'RUNNING_MPC'):
+        for controller in BOX_CONTROLLERS:
             samples = [float(r['abs_error']) for r in s.abs_error
                        if r['signal'] == '|e_y|' and r['controller'] == controller
                        and _is_float(r['abs_error'])]
             if not samples:
                 continue
-            data.append(samples)
-            labels.append(f'{s.name}\n{controller.replace("RUNNING_", "")}')
+            samples_of[(s.name, controller)] = samples
             rows.extend([s.name, controller, v] for v in samples)
-    fig, ax = cmp.plt.subplots(figsize=(max(6, 1.8 * max(1, len(data))), 4.5))
-    if data:
-        ax.boxplot(data, labels=labels)
-        ax.set_ylabel('|e_y| [m]')
+    cmp.save(_draw_tracking_box(cmp, samples_of), 'tracking_error_by_scenario',
+             ['scenario', 'controller', 'abs_e_y_m'], rows)
+
+
+def _draw_tracking_box(cmp, samples_of):
+    """Groups the |e_y| boxes by controller, one coloured box per scenario.
+
+    Scenario names go in the legend rather than under the boxes, where four of
+    them collide. A run that leaves the track holds a three-order-of-magnitude
+    error for the rest of its samples, so a linear axis would flatten every
+    other box onto zero; `BOX_LINTHRESH` is the half-width of the linear window
+    the symlog axis keeps about the origin.
+    """
+    names = list(OrderedDict.fromkeys(name for name, _ in samples_of))
+    fig, ax = cmp.plt.subplots(
+        figsize=(max(6.0, 1.6 * len(BOX_CONTROLLERS) + 0.9 * len(names)), 4.5))
+    width = 0.8 / max(1, len(names))
+    for idx, name in enumerate(names):
+        data, positions = [], []
+        for c_idx, controller in enumerate(BOX_CONTROLLERS):
+            if (name, controller) not in samples_of:
+                continue
+            data.append(samples_of[(name, controller)])
+            positions.append(c_idx + (idx - (len(names) - 1) / 2.0) * width)
+        if not data:
+            continue
+        color = cmp.color(name)
+        drawn = ax.boxplot(
+            data, positions=positions, widths=width * 0.85, manage_ticks=False,
+            boxprops=dict(color=color), whiskerprops=dict(color=color),
+            capprops=dict(color=color), medianprops=dict(color='black'),
+            flierprops=dict(marker='.', markersize=2, markeredgecolor=color,
+                            markerfacecolor=color, alpha=0.35))
+        drawn['boxes'][0].set_label(name)
+    if samples_of:
+        ax.set_yscale('symlog', linthresh=BOX_LINTHRESH)
+        ax.set_ylabel(f'|e_y| [m] (symlog, linear below {BOX_LINTHRESH:g} m)')
+        ax.legend(fontsize=7)
     else:
         ax.set_title('(no data)')
         ax.axis('off')
+    ax.set_xticks(range(len(BOX_CONTROLLERS)))
+    ax.set_xticklabels([c.replace('RUNNING_', '') for c in BOX_CONTROLLERS])
+    ax.set_xlim(-0.5, len(BOX_CONTROLLERS) - 0.5)
+    ax.set_xlabel('Active controller')
     ax.set_title('Lateral tracking error by scenario and active controller')
     ax.grid(True, axis='y', alpha=0.3)
-    cmp.save(fig, 'tracking_error_by_scenario',
-             ['scenario', 'controller', 'abs_e_y_m'], rows)
+    return fig
 
 
 def _e_y_hist(cmp, scenarios):

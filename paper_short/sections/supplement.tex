@@ -407,14 +407,23 @@ slope through (5) of the main paper.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{tire_force_error_hist_by_scenario}
+\includegraphics[width=\textwidth]{\cmpstatic/tire_force_error_hist_by_scenario}\\[4pt]
+\includegraphics[width=\textwidth]{\cmpdecay/tire_force_error_hist_by_scenario}
 \caption{Distribution of the axle lateral-force error (truth minus estimate),
 shared bin edges over the pooled central \SI{99}{\percent} and normalised to
-the sample count of each run. Both are centred, and the inherited
+the sample count of each run. Top, the static surface; bottom, the decaying
+surface. On the static surface both are centred and the inherited
 configuration's distribution is roughly an order of magnitude wider at every
-quantile (maximum absolute error
-\SI{1249}{\newton} against \SI{130}{\newton} front, \SI{1219}{\newton} against
-\SI{134}{\newton} rear).}
+quantile (maximum absolute error \SI{1249}{\newton} against \SI{130}{\newton}
+front, \SI{1219}{\newton} against \SI{134}{\newton} rear); its mean error is
+also one-signed, \num{+43} and \SI{+58}{\newton}, which is a slope error and
+not noise. On the decaying surface the inherited configuration's aggregate
+RMSE is lower, \SI{171}{\newton} front against \SI{329}{\newton}, and the
+histogram says why that number cannot be read as accuracy: it is scored over
+\num{2597} samples against \num{6649}, its interquartile width is still
+\SI{50.6}{\newton} front against \SI{18.3}{\newton}, and its largest absolute
+error is the largest anywhere in this study at \SI{2507}{\newton}. A run that
+ends early and slowly is scored on its easiest samples.}
 \label{fig:forcehist}
 \end{figure*}
 
@@ -441,24 +450,38 @@ persistence at the \SI{0.035}{\second} model step.}
 \end{figure}
 
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{state_error_hist_v_y}
-\caption{Lateral-velocity prediction error (truth minus estimate). The
-corrected configuration is an order of magnitude tighter on this channel
-(\SI{0.014}{\meter\per\second} against \SI{0.156}{\meter\per\second} RMSE),
-and neither model beats its own persistence baseline.}
+\includegraphics[width=0.49\textwidth]{\cmpstatic/state_error_hist_v_y}\hfill
+\includegraphics[width=0.49\textwidth]{\cmpdecay/state_error_hist_v_y}
+\caption{Lateral-velocity prediction error (truth minus estimate). Left, the
+static surface; right, the decaying surface. The corrected configuration is an
+order of magnitude tighter on this channel on the static surface
+(\SI{0.014}{\meter\per\second} against \SI{0.156}{\meter\per\second} RMSE) and
+a factor of five tighter on the decaying one (\SI{0.012}{\meter\per\second}
+against \SI{0.055}{\meter\per\second}, the inherited configuration's figure
+again taken over a run that ends in lap~2 and reaching
+\SI{1.28}{\meter\per\second} at its worst sample). Neither model beats its own
+persistence baseline on either surface.}
 \label{fig:statehistvy}
-\end{figure}
+\end{figure*}
 
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{state_error_hist_omega}
-\caption{Yaw-rate prediction error (truth minus estimate). The difference
-between the configurations is tail mass, not centre.}
+\includegraphics[width=0.49\textwidth]{\cmpstatic/state_error_hist_omega}\hfill
+\includegraphics[width=0.49\textwidth]{\cmpdecay/state_error_hist_omega}
+\caption{Yaw-rate prediction error (truth minus estimate). Left, the static
+surface; right, the decaying surface. Both configurations are centred on zero
+and the separation is in width rather than location, at every quantile rather
+than in the tails alone: on the static surface the interquartile widths are
+\num{0.021} and \SI{0.049}{\radian\per\second} and the standard deviations
+\num{0.049} and \SI{0.103}{\radian\per\second}, so the ratio is the same in the
+body of the distribution as in its spread. The decaying surface adds a tail
+the static one does not have, \SI{4.17}{\radian\per\second} at the inherited
+configuration's worst sample, which is the spin itself.}
 \label{fig:statehistomega}
-\end{figure}
+\end{figure*}
 
 
 \begin{figure*}[t]
@@ -474,16 +497,25 @@ separate the two configurations in Fig.~\ref{fig:statehistomega}.}
 \end{figure*}
 
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{e_y_error_hist_by_scenario}
-\caption{Signed lateral tracking error over the whole run. The corrected
-configuration's distribution is narrower about a comparable centre, at sample
-standard deviation \SI{0.256}{\meter} against \SI{0.318}{\meter} and mean
-\SI{0.021}{\meter} against \SI{0.024}{\meter}, so the improvement is in
-spread, not in bias.}
+\includegraphics[width=0.49\textwidth]{\cmpstatic/e_y_error_hist_by_scenario}\hfill
+\includegraphics[width=0.49\textwidth]{\cmpdecay/e_y_error_hist_by_scenario}
+\caption{Signed lateral tracking error over the whole run. Left, the static
+surface, where the corrected configuration's distribution is narrower about a
+comparable centre, at sample standard deviation \SI{0.256}{\meter} against
+\SI{0.318}{\meter} and mean \SI{0.021}{\meter} against \SI{0.024}{\meter}, so
+the improvement is in spread and not in bias. Right, the decaying surface,
+where the corrected configuration's distribution is its own left-hand
+distribution to within \SI{3}{\percent} (\SI{0.264}{\meter} standard
+deviation) and the inherited configuration's is no longer unimodal: a second
+mode holds \SI{29}{\percent} of its samples at \SI{38.4}{\meter}. Mean and
+standard deviation are reported for the left-hand panel only, because a
+two-mode distribution has no location to summarise; the shared bin edges that
+make the two arms comparable are what leaves the right-hand panel's central
+mode unresolved; the box plot in Section~VI of the main paper resolves it.}
 \label{fig:eyhist}
-\end{figure}
+\end{figure*}
 
 
 \begin{figure}[t]

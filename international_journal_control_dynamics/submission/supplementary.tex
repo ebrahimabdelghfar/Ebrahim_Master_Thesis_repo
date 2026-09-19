@@ -527,14 +527,31 @@ slope through Eq.~(5) of the main article.}
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/tire_force_error_hist_by_scenario_constant_mu.pdf}
-\caption{Distribution of the axle lateral-force error (truth minus estimate),
-shared bin edges over the pooled central \SI{99}{\percent} and normalised to
-the sample count of each run. Both are centred, and the inherited
-configuration's distribution is roughly an order of magnitude wider at every
-quantile (maximum absolute error
-\SI{1249}{\newton} against \SI{130}{\newton} front, \SI{1219}{\newton} against
-\SI{134}{\newton} rear).}
+\caption{Distribution of the axle lateral-force error (truth minus estimate) on
+the static surface, shared bin edges over the pooled central \SI{99}{\percent}
+and normalised to the sample count of each run. Both are centred, and the
+inherited configuration's distribution is roughly an order of magnitude wider
+at every quantile (maximum absolute error \SI{1249}{\newton} against
+\SI{130}{\newton} front, \SI{1219}{\newton} against \SI{134}{\newton} rear).
+Its mean error is also one-signed, \num{+43} and \SI{+58}{\newton}, which is a
+slope error and not noise.}
 \label{fig:forcehist}
+\end{sidewaysfigure}
+
+
+% Landscape panel set: upright it scales below half and stops being legible.
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=\textheight]{Figures/tire_force_error_hist_by_scenario_decay_mu.pdf}
+\caption{The same distributions on the decaying surface. The inherited
+configuration's aggregate RMSE is lower here, \SI{171}{\newton} front against
+\SI{329}{\newton} on the static surface, and the histogram says why that number
+cannot be read as accuracy: it is scored over \num{2597} samples against
+\num{6649}, its interquartile width is still \SI{50.6}{\newton} front against
+\SI{18.3}{\newton}, and its largest absolute error is the largest anywhere in
+this study at \SI{2507}{\newton}. A run that ends early and slowly is scored on
+its easiest samples.}
+\label{fig:forcehistdecay}
 \end{sidewaysfigure}
 
 
@@ -564,20 +581,46 @@ persistence at the \SI{0.035}{\second} model step.}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_v_y_constant_mu.pdf}
-\caption{Lateral-velocity prediction error (truth minus estimate). The
-corrected configuration is an order of magnitude tighter on this channel
-(\SI{0.014}{\meter\per\second} against \SI{0.156}{\meter\per\second} RMSE),
-and neither model beats its own persistence baseline.}
+\caption{Lateral-velocity prediction error (truth minus estimate) on the static
+surface. The corrected configuration is an order of magnitude tighter on this
+channel (\SI{0.014}{\meter\per\second} against \SI{0.156}{\meter\per\second}
+RMSE), and neither model beats its own persistence baseline.}
 \label{fig:statehistvy}
 \end{figure}
 
 
 \begin{figure}[htbp]
 \centering
+\includegraphics[width=\textwidth]{Figures/state_error_hist_v_y_decay_mu.pdf}
+\caption{The same channel on the decaying surface, where the corrected
+configuration is a factor of five tighter (\SI{0.012}{\meter\per\second}
+against \SI{0.055}{\meter\per\second} RMSE). The inherited configuration's
+figure is again taken over a run that ends in lap~2, and its worst sample
+reaches \SI{1.28}{\meter\per\second}.}
+\label{fig:statehistvydecay}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_omega_constant_mu.pdf}
-\caption{Yaw-rate prediction error (truth minus estimate). The difference
-between the configurations is tail mass, not centre.}
+\caption{Yaw-rate prediction error (truth minus estimate) on the static
+surface. Both configurations are centred on zero and the separation is in width
+rather than location, at every quantile rather than in the tails alone: the
+interquartile widths are \num{0.021} and \SI{0.049}{\radian\per\second} and the
+standard deviations \num{0.049} and \SI{0.103}{\radian\per\second}, so the ratio
+is the same in the body of the distribution as in its spread.}
 \label{fig:statehistomega}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/state_error_hist_omega_decay_mu.pdf}
+\caption{The same channel on the decaying surface, which adds a tail the static
+one does not have: \SI{4.17}{\radian\per\second} at the inherited
+configuration's worst sample, which is the spin itself.}
+\label{fig:statehistomegadecay}
 \end{figure}
 
 
@@ -598,12 +641,27 @@ separate the two configurations in Figure~\ref{fig:statehistomega}.}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/e_y_error_hist_by_scenario_constant_mu.pdf}
-\caption{Signed lateral tracking error over the whole run. The corrected
-configuration's distribution is narrower about a comparable centre, at sample
-standard deviation \SI{0.256}{\meter} against \SI{0.318}{\meter} and mean
-\SI{0.021}{\meter} against \SI{0.024}{\meter}, so the improvement is in
-spread, not in bias.}
+\caption{Signed lateral tracking error over the whole of the static-surface
+run. The corrected configuration's distribution is narrower about a comparable
+centre, at sample standard deviation \SI{0.256}{\meter} against
+\SI{0.318}{\meter} and mean \SI{0.021}{\meter} against \SI{0.024}{\meter}, so
+the improvement is in spread, not in bias.}
 \label{fig:eyhist}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/e_y_error_hist_by_scenario_decay_mu.pdf}
+\caption{The same error on the decaying surface. The corrected configuration's
+distribution is its static-surface distribution to within \SI{3}{\percent}
+(\SI{0.264}{\meter} standard deviation) and the inherited configuration's is no
+longer unimodal: a second mode holds \SI{29}{\percent} of its samples at
+\SI{38.4}{\meter}. No mean or standard deviation is quoted for it, because a
+two-mode distribution has no location to summarise; the shared bin edges that
+make the two arms comparable are what leaves the central mode unresolved, and
+the box plot of Section~6 of the main article resolves it.}
+\label{fig:eyhistdecay}
 \end{figure}
 
 

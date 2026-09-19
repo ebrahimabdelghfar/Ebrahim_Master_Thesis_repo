@@ -65,7 +65,8 @@ cp "$SRC/raceline.pdf" "$OUT/raceline.pdf"
 # directories; flattening them into Figures/ needs the surface in the name.
 for surface in constant decay; do
   d="$REPO/graphs/cmp_ours_vs_baseline_${surface}_mu"
-  for fig in mu_timeseries_by_scenario control_timeseries_overlay_by_scenario \
+  for fig in mu_timeseries_by_scenario control_timeseries_panels_by_scenario \
+             tracking_error_by_scenario \
              mu_error_by_scenario tire_force_rmse_by_scenario \
              tire_force_r2_by_scenario tire_force_error_hist_by_scenario \
              tire_force_timeseries_by_scenario state_rmse_by_scenario \

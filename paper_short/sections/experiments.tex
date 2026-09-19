@@ -599,22 +599,65 @@ across arms, for the clock reason of Section~\ref{subsec:setup}; the comparison
 that carries this paragraph is within the \oursarm{} column, where the same
 configuration meets two surfaces.
 
+Figure~\ref{fig:eybox} reports the same lateral error as a distribution rather
+than as an RMS, split by the controller that was active, which is what
+separates a shift of the whole error population from a few large excursions.
+On the static surface the MPC-phase separation holds at every quantile of the
+body: median \SI{0.043}{\meter} against \SI{0.075}{\meter}, upper quartile
+\SI{0.122}{\meter} against \SI{0.221}{\meter}, $P_{95}$ \SI{0.340}{\meter}
+against \SI{0.531}{\meter}. It closes at the extreme, \SI{0.683}{\meter}
+against \SI{0.776}{\meter}, because both arms meet the same worst case where
+the racing line is tightest; the identified model buys typical-case fidelity
+and not a smaller peak. The pure-pursuit boxes, where no identified model is in
+the loop, sit at \num{9} and \SI{18}{\milli\meter} median with the same
+\SI{2.6}{\meter} placement transient at the start of both runs, so the phase
+that should not separate the arms separates them by less than a centimetre. On
+the decaying surface \oursarm{}'s MPC box is its own static-surface box to
+within a few per cent (median \SI{0.047}{\meter}, upper quartile
+\SI{0.128}{\meter}, $P_{95}$ \SI{0.337}{\meter}): halving the grip moves the
+speed, not the error distribution. \basearm{}'s upper quartile on that surface
+is \SI{38.4}{\meter}, which is the departure read as a fraction --
+\SI{39}{\percent} of its MPC-phase samples are more than a metre off the line.
+The two arms therefore do not differ by a tail; on the decaying surface they
+differ by a mode.
+
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.49\textwidth]{\cmpstatic/control_timeseries_overlay_by_scenario}\hfill
-\includegraphics[width=0.49\textwidth]{\cmpdecay/control_timeseries_overlay_by_scenario}
-\caption{Lateral error, longitudinal speed and MPC solve time over the whole of
-each run, both configurations overlaid, shaded by the active controller state
-of the \oursarm{} arm. Left, the static surface, where both arms run to three
-laps and the traces stay superimposed. Right, the decaying surface, where
-\basearm{} departs the track at $t\approx\SI{246}{\second}$ ($e_{y}$ to
-\SI{38.4}{\meter}, speed through zero) while \oursarm{} runs to
-\SI{640.9}{\second}. \oursarm{}'s speed trace on the right loses its peaks over
-the second half of the run: the controller re-clamps the reference against a
-grip ceiling that is falling because the identifier says it is. Solve time
-stays two orders of magnitude below the \SI{50}{\milli\second} control period
-in every case.}
+\includegraphics[width=\textwidth]{\cmpstatic/control_timeseries_panels_by_scenario}\\[4pt]
+\includegraphics[width=\textwidth]{\cmpdecay/control_timeseries_panels_by_scenario}
+\caption{Control-side time series over the whole of each run, one row per
+configuration and one column per channel: lateral error, heading error, and
+speed against MPC solve time on a second axis. Shading is the active
+controller state of that row's own run. Top block, the static surface; bottom
+block, the decaying surface. Each row carries its own axis limits, which is
+what makes the failure legible: on the decaying surface \basearm{} departs the
+track at $t\approx\SI{246}{\second}$, its lateral error steps to
+\SI{38.4}{\meter} and holds there, its heading error steps to
+\SI{1.6}{\radian}, and its speed goes through zero, while \oursarm{} runs to
+\SI{640.9}{\second} on axes indistinguishable from its static-surface row.
+\oursarm{}'s speed trace loses its peaks over the second half of the decaying
+run: the controller re-clamps the reference against a grip ceiling that is
+falling because the identifier says it is. Solve time stays two orders of
+magnitude below the \SI{50}{\milli\second} control period in every panel,
+including the post-departure samples, so nothing here is a compute failure.}
 \label{fig:overlay}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{\cmpstatic/tracking_error_by_scenario}\hfill
+\includegraphics[width=0.49\textwidth]{\cmpdecay/tracking_error_by_scenario}
+\caption{Absolute lateral error by active controller, box at the quartiles,
+whiskers at \num{1.5} interquartile ranges and samples beyond them drawn
+individually. Left, the static surface; right, the decaying surface. The
+vertical axis is symmetric-log, linear below \SI{0.01}{\meter}, because a run
+that leaves the track holds an error three orders of magnitude above the rest
+for the remainder of its samples and a linear axis collapses every other box
+onto zero. The pure-pursuit boxes are the control condition: the identified
+model is not in the loop there, and they agree across arms on both surfaces.
+The \basearm{} box on the right is the departure, not a tail of the same
+distribution.}
+\label{fig:eybox}
 \end{figure*}
 
 \subsection{What carries the result}
