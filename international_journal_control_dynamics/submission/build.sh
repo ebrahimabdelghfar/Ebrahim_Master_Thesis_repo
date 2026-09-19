@@ -4,11 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+bst_dir="../40435_IJDC_ LaTeX Template/IJDC_ LaTeX Template"
+
 [ "${1:-}" = "--figures" ] && tools/make_figures.sh
 
 for doc in main supplementary; do
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
-  bibtex "$doc" >/dev/null
+  BSTINPUTS="$bst_dir:${BSTINPUTS-}" bibtex "$doc" >/dev/null
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
   echo "$doc.pdf: $(pdfinfo "$doc.pdf" | awk '/^Pages/{print $2}') pages"

@@ -52,9 +52,8 @@ PREAMBLE = r"""%%===============================================================
 %% Build: pdflatex supplementary && bibtex supplementary && pdflatex
 %%        supplementary && pdflatex supplementary
 %%=============================================================================
-\documentclass[12pt]{sn-jnl}
+\documentclass[sn-nature,Numbered,12pt]{sn-jnl}
 
-\usepackage{cite}%
 \usepackage{graphicx}%
 \usepackage{multirow}%
 \usepackage{amsmath,amssymb,amsfonts}%
