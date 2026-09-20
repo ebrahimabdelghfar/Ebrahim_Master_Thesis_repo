@@ -232,7 +232,6 @@ racing, Model predictive control, Persistent excitation}
 """
 
 BACKMATTER = r"""
-\bibliographystyle{sn-nature}
 \bibliography{references}
 
 %%=============================================================================

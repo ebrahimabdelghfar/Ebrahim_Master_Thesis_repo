@@ -150,7 +150,6 @@ article instead.}
 """
 
 BACKMATTER = r"""
-\bibliographystyle{sn-nature}
 \bibliography{references}
 
 \end{document}

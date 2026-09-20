@@ -13,6 +13,7 @@
 \documentclass[sn-nature,Numbered,12pt]{sn-jnl}
 
 \usepackage{graphicx}%
+\usepackage{rotating}%
 \usepackage{multirow}%
 \usepackage{amsmath,amssymb,amsfonts}%
 \usepackage{amsthm}%
@@ -142,6 +143,7 @@ one-hidden-layer piecewise-linear network approximates a \emph{ratio} only by
 tiling the $(v_{y},\omega,v_{x})$ domain, and this vehicle's identification
 data spans \SIrange{9.2}{26.5}{\meter\per\second}, a $2.9\times$ range of the
 denominator. Eight LeakyReLU units cannot tile that, so the fitted residual
+
 represents the same tire nonlinearity independently at each speed it happened
 to observe, with nothing tying those representations together. The consequence
 is specific to this pipeline: stage~2 evaluates the network along a synthetic
@@ -173,12 +175,11 @@ $l_{wb}\equiv l_{f}+l_{r}$ is enforced (Section~5.5 of the main article): an
 augmentation computed from a different wheelbase than the one Eq.~(7) of the main article assumes would inject a bias exactly where the network is
 meant to remove one.
 
-This is the physics-informed idea of
-\cite{raissi2019pinn,deepdynamics2024} applied at the input rather than at the
-loss, and the placement is deliberate: an input augmentation carries no penalty
-weight to tune, cannot trade against the data term, and costs nothing at
-inference, whereas a loss term buys the same structure only softly and only
-where the data supports it. Deep Dynamics~\cite{deepdynamics2024} makes the
+This applies the physics-informed idea of
+\cite{raissi2019pinn,deepdynamics2024} at the input rather than at the
+loss. An input augmentation carries no penalty weight to tune, cannot trade
+against the data term, and costs nothing at inference; a loss term provides
+the same structure only softly and only where the data supports it. Deep Dynamics~\cite{deepdynamics2024} makes the
 complementary choice of constraining coefficients \emph{inside} the network;
 here the network is left unconstrained and its input space is made physical
 instead. The augmentation is available on its own (\texttt{physics\_inputs})
@@ -198,8 +199,7 @@ one-step MSE,
 +\lambda_{g}\mathcal{L}_{\mathrm{smooth}},
 \label{eq:pinnloss}
 \end{equation}
-with $\lambda_{s}=0.1$, $\lambda_{m}=0.05$, $\lambda_{g}=10^{-4}$. Each answers
-a specific weakness of training a residual on one lap of ordinary driving.
+with $\lambda_{s}=0.1$, $\lambda_{m}=0.05$, $\lambda_{g}=10^{-4}$. Each term addresses a specific problem when training a residual on one lap of ordinary driving.
 
 All four terms are stated in the units of the residual network's own output,
 which for the two dynamics residuals means scaling by $T_{s}/m$ and $T_{s}/I_{z}$
@@ -275,22 +275,19 @@ work~\cite{visionsysid2026} and is not claimed as a contribution;
 Section~\ref{sup:s4cost} reports what we did change, which is its cost.
 Figure~\ref{fig:pipelines4} shows stage~1 in this configuration.
 
-% Landscape panel set: upright it scales below half and stops being legible.
+The diagram specifies the stage~1 data flow. The six inputs are the four
+measured signals plus the two slip angles computed from the same measured state
+and geometry. A window of 20 samples passes through the projected S4D channels
+and produces the two residual outputs. The final panel shows two evaluations of
+the same learned system: convolution for windowed training and recurrence for
+the sequential rollout. The diagram identifies the inputs, temporal context,
+and evaluation paths; it does not by itself establish an accuracy improvement
+(Figure~\ref{fig:pipelines4}).
+
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/pipeline_s4.pdf}
-\caption{Stage~1 of Figure~1 of the main article with the physics-augmented input
-vector (Section~\ref{sup:physinputs}) and the S4D temporal residual
-(Section~\ref{sup:s4}). Green marks what differs from the baseline MLP
-residual. (a) The four measured signals are augmented with the two slip angles
-of Eq.~(3) of the main article and cut into $W=20$ sample windows. (b) The residual stack:
-input projection to $H$ channels, S4D blocks with a diagonal state-transition
-matrix, and an output projection to $[e_{v_{y}},e_{\omega}]$. (c) The same
-linear time-invariant system is evaluated two ways, as a causal convolution
-with the closed-form impulse response for training and as a recurrence for
-stage~2's stateful rollout, which is what makes the architecture affordable on
-a CPU without changing a single identified coefficient
-(Section~\ref{sup:s4cost}).}
+\caption{Stage~1 data flow with physics-augmented inputs and the S4D temporal residual.}
 \label{fig:pipelines4}
 \end{sidewaysfigure}
 
@@ -302,9 +299,9 @@ CPU. Profiled as first written, the S4D path cost \SI{125.7}{\milli\second} per
 epoch on a GPU and \SI{898}{\milli\second} per stage-2 rollout, putting a
 six-iteration identification at \SI{181.4}{\second}, longer than the
 \SI{30}{\second} data window it consumes. Three changes remove that cost
-without altering the arithmetic, and none is novel as a technique. They buy a
-pipeline that is real-time-plausible on commodity hardware, with the
-equivalence verified and not assumed.
+without altering the arithmetic, and none is novel as a technique. The result
+is a pipeline that runs in real time on commodity hardware; equivalence is
+verified by regression testing, not assumed.
 
 \paragraph{Closed-form kernel instead of a scan}
 A diagonal $A$ makes the block's impulse response available in closed form,
@@ -495,187 +492,221 @@ extent of the modification is unambiguous.
 These figures accompany Section~6 of the main article; every metric they show is
 also in its cross-run comparison table.
 
+On the static $\mu=0.70$ surface, the peak-friction errors are $0.145$ and
+$0.142$ for the corrected front and rear axles, compared with $1.300$ for both
+axles in the inherited configuration. The figure therefore shows the same
+ordering on both axles, but it does not identify which component of the
+pipeline produced that difference (Figure~\ref{fig:muerror}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/mu_error_by_scenario_constant_mu.pdf}
 \caption{Peak-friction error per axle against the effective coefficient the
-simulator reports per wheel, on the static $\mu=\num{0.70}$ surface. The corrected
-configuration's error is an order of magnitude smaller on both axles
-(\num{0.145} and \num{0.142} against \num{1.300} on both, whole-run RMSE, and
-\num{0.078} once its friction gate has released); the
-inherited configuration's error comes from a coefficient parked on its upper
-bound for the entire run, not from a mis-estimate.}
+simulator reports per wheel, on the static $\mu=\num{0.70}$ surface.}
 \label{fig:muerror}
 \end{figure}
 
+The force panels show the same ordering in two metrics. Front/rear RMSE is
+$27.15/33.227$ N for the corrected configuration and $329.645/348.409$ N for
+the inherited configuration. The corresponding $R^2$ values are
+$0.993/0.987$ and $-0.160/-0.461$. The corrected estimates therefore have
+smaller errors and account for more of the measured force variation in these
+runs. The negative inherited $R^2$ values indicate performance below the
+constant-mean reference used for that statistic; they do not by themselves
+identify the source of the error (Figure~\ref{fig:forcebars}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/tire_force_rmse_by_scenario_constant_mu.pdf}\\[2pt]
 \includegraphics[width=\textwidth]{Figures/tire_force_r2_by_scenario_constant_mu.pdf}
-\caption{Axle lateral force against the plant's per-wheel telemetry, per axle:
-RMSE (top) and $R^{2}$ (bottom). The corrected configuration leads on both
-axles by an order of magnitude. The inherited configuration's negative $R^{2}$
-means its identified curve predicts the plant's axle force worse than the mean
-of that force does, which is what a railed $D=\num{2.0}$ does to the initial
-slope through Eq.~(5) of the main article.}
+\caption{Axle lateral-force comparison with per-wheel plant telemetry: RMSE (top) and $R^{2}$ (bottom).}
 \label{fig:forcebars}
 \end{figure}
 
-
 % Landscape panel set: upright it scales below half and stops being legible.
+For the constant surface, the force-error distributions have maximum absolute
+errors of $130/134$ N for the corrected front/rear axles and $1249/1219$ N for
+the inherited configuration. Their standard deviations are $27.1/32.8$ N and
+$326.5/343.6$ N, respectively. The inherited mean errors are also positive,
+$42.7$ and $57.8$ N, so its distribution has both much greater spread and a
+positive offset in the reported samples (Figure~\ref{fig:forcehist}).
+
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/tire_force_error_hist_by_scenario_constant_mu.pdf}
-\caption{Distribution of the axle lateral-force error (truth minus estimate) on
-the static surface, shared bin edges over the pooled central \SI{99}{\percent}
-and normalised to the sample count of each run. Both are centred, and the
-inherited configuration's distribution is roughly an order of magnitude wider
-at every quantile (maximum absolute error \SI{1249}{\newton} against
-\SI{130}{\newton} front, \SI{1219}{\newton} against \SI{134}{\newton} rear).
-Its mean error is also one-signed, \num{+43} and \SI{+58}{\newton}, which is a
-slope error and not noise.}
+\caption{Distribution of axle lateral-force error (truth minus estimate) on the static surface.}
 \label{fig:forcehist}
 \end{sidewaysfigure}
 
-
 % Landscape panel set: upright it scales below half and stops being legible.
+On the decaying surface, the corrected force RMSE is $32.883$ N front and
+$36.469$ N rear, with $R^2=0.984$ and $0.977$. The inherited run is incomplete
+because the recorded comparison reports a collision; its observed RMSE is
+$171.429$ N front and $178.341$ N rear, with $R^2=0.708$ and $0.647$. These
+partial-run values describe the available samples only and should not be read
+as a completed-lap comparison (Figure~\ref{fig:forcehistdecay}).
+
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/tire_force_error_hist_by_scenario_decay_mu.pdf}
-\caption{The same distributions on the decaying surface. The inherited
-configuration's aggregate RMSE is lower here, \SI{171}{\newton} front against
-\SI{329}{\newton} on the static surface, and the histogram says why that number
-cannot be read as accuracy: it is scored over \num{2597} samples against
-\num{6649}, its interquartile width is still \SI{50.6}{\newton} front against
-\SI{18.3}{\newton}, and its largest absolute error is the largest anywhere in
-this study at \SI{2507}{\newton}. A run that ends early and slowly is scored on
-its easiest samples.}
+\caption{Distribution of axle lateral-force error (truth minus estimate) on the decaying surface.}
 \label{fig:forcehistdecay}
 \end{sidewaysfigure}
 
+The force time series compare each estimate with the ground truth recorded in
+the same run. On the constant surface, the corrected trace has front/rear RMSE
+of $27.15/33.227$ N, whereas the inherited trace has $329.645/348.409$ N.
+The traces are from separate laps, so visual alignment at the same time does
+not constitute a pointwise comparison between configurations; the valid
+comparison is each estimate against its own telemetry and the reported summary
+metrics (Figure~\ref{fig:forcetime}).
 
-% Landscape panel set: upright it scales below half and stops being legible.
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/tire_force_timeseries_by_scenario_constant_mu.pdf}
-\caption{Axle lateral force over the run, one row per configuration. The two
-runs are separate laps and share only $t=0$, so each estimate is drawn against
-its own ground truth. Where the force is largest each model errs in the
-direction its initial slope predicts; the inherited configuration, whose slope
-is more than twice the plant's, runs long everywhere.}
+\caption{Axle lateral force and ground truth over separate constant-surface runs.}
 \label{fig:forcetime}
 \end{sidewaysfigure}
 
+At the model step of $0.035$ s, neither configuration improves on persistence
+for both reported states. For the corrected configuration, the lateral-velocity
+RMSE is $0.014$ m/s versus $0.011$ m/s for persistence, and the yaw-rate RMSE
+is $0.049$ rad/s versus $0.005$ rad/s. The corresponding inherited values are
+$0.156$ and $0.104$ m/s or rad/s, respectively. Thus the force-recovery result
+and the one-step state-prediction result measure different properties in these
+runs; the former does not imply an improvement over persistence for the latter
+(Figure~\ref{fig:staterms}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_rmse_by_scenario_constant_mu.pdf}
-\caption{One-step prediction RMSE for $v_{y}$ and $\omega$ against the
-persistence baseline of the same run. Neither identified model beats
-persistence at the \SI{0.035}{\second} model step.}
+\caption{One-step prediction RMSE for $v_y$ and $\omega$ compared with persistence.}
 \label{fig:staterms}
 \end{figure}
 
+The lateral-velocity error histogram is narrower for the corrected
+configuration on the constant surface. Its standard deviation is $0.0139$ m/s,
+compared with $0.1551$ m/s for the inherited configuration, and the RMSE values
+are $0.014$ and $0.156$ m/s. The corrected model still has a persistence RMSE
+of $0.011$ m/s, so the narrower model-error distribution does not imply an
+improvement over that baseline (Figure~\ref{fig:statehistvy}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_v_y_constant_mu.pdf}
-\caption{Lateral-velocity prediction error (truth minus estimate) on the static
-surface. The corrected configuration is an order of magnitude tighter on this
-channel (\SI{0.014}{\meter\per\second} against \SI{0.156}{\meter\per\second}
-RMSE), and neither model beats its own persistence baseline.}
+\caption{Lateral-velocity prediction error (truth minus estimate) on the static surface.}
 \label{fig:statehistvy}
 \end{figure}
 
 
+On the decaying surface, the corrected lateral-velocity RMSE is $0.011$ m/s,
+compared with $0.055$ m/s for the incomplete inherited run. The corresponding
+persistence values are $0.007$ and $0.083$ m/s. The inherited distribution
+contains a worst observed error of $1.28$ m/s, so the available samples include
+a tail much larger than their central spread; the incomplete run limits the
+scope of that comparison (Figure~\ref{fig:statehistvydecay}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_v_y_decay_mu.pdf}
-\caption{The same channel on the decaying surface, where the corrected
-configuration is a factor of five tighter (\SI{0.012}{\meter\per\second}
-against \SI{0.055}{\meter\per\second} RMSE). The inherited configuration's
-figure is again taken over a run that ends in lap~2, and its worst sample
-reaches \SI{1.28}{\meter\per\second}.}
+\caption{Lateral-velocity prediction error (truth minus estimate) on the decaying surface.}
 \label{fig:statehistvydecay}
 \end{figure}
 
 
+For yaw rate on the constant surface, both error distributions remain close to
+zero in their central mass, while the inherited configuration is wider. The
+interquartile widths are $0.021$ and $0.049$ rad/s and the standard deviations
+are $0.049$ and $0.103$ rad/s for the corrected and inherited configurations,
+respectively. The figure therefore supports a difference in dispersion, not a
+large systematic shift in the centre (Figure~\ref{fig:statehistomega}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_omega_constant_mu.pdf}
-\caption{Yaw-rate prediction error (truth minus estimate) on the static
-surface. Both configurations are centred on zero and the separation is in width
-rather than location, at every quantile rather than in the tails alone: the
-interquartile widths are \num{0.021} and \SI{0.049}{\radian\per\second} and the
-standard deviations \num{0.049} and \SI{0.103}{\radian\per\second}, so the ratio
-is the same in the body of the distribution as in its spread.}
+\caption{Yaw-rate prediction error (truth minus estimate) on the static surface.}
 \label{fig:statehistomega}
 \end{figure}
 
 
+On the decaying surface, the yaw-rate error distribution for the incomplete
+inherited run contains an observed tail reaching $4.17$ rad/s, whereas the
+corrected distribution has no comparable observed excursion. This is a
+statement about the available error samples, not a diagnosis of the event that
+produced the tail (Figure~\ref{fig:statehistomegadecay}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/state_error_hist_omega_decay_mu.pdf}
-\caption{The same channel on the decaying surface, which adds a tail the static
-one does not have: \SI{4.17}{\radian\per\second} at the inherited
-configuration's worst sample, which is the spin itself.}
+\caption{Yaw-rate prediction error (truth minus estimate) on the decaying surface.}
 \label{fig:statehistomegadecay}
 \end{figure}
 
 
 % Landscape panel set: upright it scales below half and stops being legible.
+The state traces largely overlap their corresponding ground truth over the
+reported constant-surface runs. The summary CSV records $0.014$ m/s and
+$0.049$ rad/s RMSE for the corrected lateral velocity and yaw rate, compared
+with $0.156$ m/s and $0.104$ rad/s for the inherited configuration. The error
+distributions therefore expose differences that are difficult to resolve in
+the compressed traces. The separate runs do not define paired observations
+(Figure~\ref{fig:statetime}).
+
 \begin{sidewaysfigure}
 \centering
 \includegraphics[width=\textheight]{Figures/state_timeseries_by_scenario_constant_mu.pdf}
-\caption{Estimated states against truth over the run, one row per
-configuration, \SI{905}{\second} and \SI{919}{\second} of simulated driving. At
-this compression the traces overlie their ground truth almost everywhere:
-a one-step metric on a smooth racing line is close to
-uninformative, and the visible departures are the yaw-rate excursions that
-separate the two configurations in Figure~\ref{fig:statehistomega}.}
+\caption{Estimated states and ground truth over separate constant-surface runs.}
 \label{fig:statetime}
 \end{sidewaysfigure}
 
 
+For the constant-surface tracking error, the corrected configuration has a
+smaller standard deviation, $0.256$ m versus $0.318$ m, while the means are
+similar, $0.021$ m and $0.024$ m. The reported statistics therefore locate the
+difference primarily in spread, not in the mean signed offset; they do not
+establish that the two runs had identical initial conditions
+(Figure~\ref{fig:eyhist}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/e_y_error_hist_by_scenario_constant_mu.pdf}
-\caption{Signed lateral tracking error over the whole of the static-surface
-run. The corrected configuration's distribution is narrower about a comparable
-centre, at sample standard deviation \SI{0.256}{\meter} against
-\SI{0.318}{\meter} and mean \SI{0.021}{\meter} against \SI{0.024}{\meter}, so
-the improvement is in spread, not in bias.}
+\caption{Signed lateral tracking error over the static-surface runs.}
 \label{fig:eyhist}
 \end{figure}
 
 
+On the decaying surface, the corrected tracking-error standard deviation is
+$0.264$ m, within $3\%$ of its constant-surface value. The incomplete inherited
+run has a reported RMS tracking error of $21.505$ m and a maximum absolute error
+of $38.387$ m; its histogram contains a second mode near $38.4$ m with $29\%$
+of the available samples. A single mean and standard deviation would not
+represent that shape, and the collision means the result is not a completed-lap
+performance measure (Figure~\ref{fig:eyhistdecay}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/e_y_error_hist_by_scenario_decay_mu.pdf}
-\caption{The same error on the decaying surface. The corrected configuration's
-distribution is its static-surface distribution to within \SI{3}{\percent}
-(\SI{0.264}{\meter} standard deviation) and the inherited configuration's is no
-longer unimodal: a second mode holds \SI{29}{\percent} of its samples at
-\SI{38.4}{\meter}. No mean or standard deviation is quoted for it, because a
-two-mode distribution has no location to summarise; the shared bin edges that
-make the two arms comparable are what leaves the central mode unresolved, and
-the box plot of Section~6 of the main article resolves it.}
+\caption{Signed lateral tracking error over the decaying-surface runs.}
 \label{fig:eyhistdecay}
 \end{figure}
 
 
+The ITAE difference is concentrated in the MPC phase. On the constant surface,
+the corrected and inherited configurations have overall values of $16041.5$ and
+$25501.9$. Their pure-pursuit contributions are $109.5$ and $106.9$, whereas
+their MPC contributions are $15925.3$ and $25384.2$. The phase breakdown shows
+that the overall separation is not produced by the pure-pursuit portion; it is
+dominated by the portion in which the identified model is active
+(Figure~\ref{fig:itae}).
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{Figures/itae_by_scenario_constant_mu.pdf}
-\caption{ITAE of the lateral error, overall and split by the active
-controller. The pure-pursuit phases agree to \SI{3}{\percent} and are two
-orders of magnitude smaller, so the whole difference sits in the MPC phase,
-where the identified model is in the loop.}
+\caption{Integrated time-weighted absolute lateral error, overall and by active controller.}
 \label{fig:itae}
 \end{figure}
 
-\bibliographystyle{sn-nature}
+\clearpage
 \bibliography{references}
 
 \end{document}

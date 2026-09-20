@@ -4,15 +4,22 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-bst_dir="../40435_IJDC_ LaTeX Template/IJDC_ LaTeX Template"
+bst_dir="$(cd "../40435_IJDC_ LaTeX Template/IJDC_ LaTeX Template" && pwd)"
 
 [ "${1:-}" = "--figures" ] && tools/make_figures.sh
 
 for doc in main supplementary; do
+  rm -f "$doc.aux" "$doc.bbl" "$doc.blg" "$doc.out" "$doc.toc" \
+    "$doc.lof" "$doc.lot"
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
-  BSTINPUTS="$bst_dir:${BSTINPUTS-}" bibtex "$doc" >/dev/null
+  BSTINPUTS="$bst_dir:${BSTINPUTS-}" \
+    BIBINPUTS="$PWD:$bst_dir:${BIBINPUTS-}" bibtex "$doc" >/dev/null
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
   pdflatex -interaction=nonstopmode "$doc" >/dev/null
+  if grep -qE 'There were undefined|Undefined control sequence|LaTeX Error' "$doc.log"; then
+    echo "Unresolved LaTeX references or errors remain in $doc.log" >&2
+    exit 1
+  fi
   echo "$doc.pdf: $(pdfinfo "$doc.pdf" | awk '/^Pages/{print $2}') pages"
 done
 

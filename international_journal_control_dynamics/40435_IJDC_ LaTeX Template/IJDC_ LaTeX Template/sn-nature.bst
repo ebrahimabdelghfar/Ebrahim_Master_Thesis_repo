@@ -1053,7 +1053,8 @@ FUNCTION {format.booktitle}
   emphasize
 }
 FUNCTION {format.in.ed.booktitle}
-{  duplicate$ empty$ 'skip$
+{  format.booktitle
+  duplicate$ empty$ 'skip$
     { 
 editor "editor" format.names.ed duplicate$ empty$ 'pop$
         {  
