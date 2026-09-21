@@ -10,7 +10,7 @@
 %% Build: pdflatex supplementary && bibtex supplementary && pdflatex
 %%        supplementary && pdflatex supplementary
 %%=============================================================================
-\documentclass[sn-nature,Numbered,12pt]{sn-jnl}
+\documentclass[pdflatex,sn-nature,Numbered]{sn-jnl}
 
 \usepackage{graphicx}%
 \usepackage{rotating}%
@@ -405,7 +405,12 @@ the per-iteration network re-initialisation and the six Pacejka fits.
 Two consequences follow. At \SI{20.9}{\second} the identification fits inside
 the \SI{30}{\second} re-identification period of
 Section~5.6 of the main article, so the temporal residual is a deployable
-option rather than an offline one; at \SI{181.4}{\second} it was not. And the
+option rather than an offline one; at \SI{181.4}{\second} it was not. This
+table is an isolated measurement on a synthetic buffer, and the closed-loop
+runs publish accepted sets about \SI{140}{\second} of simulation time apart,
+for the reasons Section~5.6 of the main article gives; what the
+\SI{20.9}{\second} establishes is that the fit is no longer the term that
+dominates that cadence, not that the cadence is \SI{30}{\second}. And the
 device split is not incidental: the stage-2 rollout is strictly sequential and
 single-sample, so it is \num{4.4}$\times$ \emph{faster} on a CPU, while
 full-batch training over $\approx\num{3000}$ windows remains
@@ -492,6 +497,29 @@ extent of the modification is unambiguous.
 These figures accompany Section~6 of the main article; every metric they show is
 also in its cross-run comparison table.
 
+Figure~\ref{fig:tirecurvedecay} is the decaying-surface counterpart of the
+identified tire curve in Section~6.4 of the main article, and it carries two
+ground-truth curves rather than one because the plant is not the same tire at
+the two moments being compared. The corrected configuration's last accepted set
+saturates at $631$ N
+on the front axle against the $482$ N the plant offers at its $\mu=0.35$ floor,
+$31\%$ high, which is the estimator's static-surface bias plus one cycle of
+transport lag. The inherited set saturates far above the $721$ N the plant
+offered at $\mu=0.52$, the moment its run ended.
+
+\begin{figure}[htbp]
+\centering
+% The source file's third panel redraws the coefficient block as a bar chart,
+% and its bottom strip carries the incomplete-run banner; both are trimmed.
+% Trim is in PDF points on the file's 540x792 pt page.
+\includegraphics[trim=0 292 0 28, clip, width=0.9\textwidth]{Figures/pacejka_identified_vs_nominal_by_scenario_decay_mu.pdf}
+\caption{Axle lateral force against slip angle on the decaying surface: the
+last accepted identification of each configuration against the plant's own
+PhysX curve at the floor the surface reaches ($\mu=0.35$) and at the value it
+held when the inherited run ended ($\mu=0.52$).}
+\label{fig:tirecurvedecay}
+\end{figure}
+
 On the static $\mu=0.70$ surface, the peak-friction errors are $0.145$ and
 $0.142$ for the corrected front and rear axles, compared with $1.300$ for both
 axles in the inherited configuration. The figure therefore shows the same
@@ -504,6 +532,22 @@ pipeline produced that difference (Figure~\ref{fig:muerror}).
 \caption{Peak-friction error per axle against the effective coefficient the
 simulator reports per wheel, on the static $\mu=\num{0.70}$ surface.}
 \label{fig:muerror}
+\end{figure}
+
+On the decaying surface the same errors are $0.209$ and $0.207$ for the
+corrected front and rear axles and $1.408$ for both inherited axles. The
+corrected figures are larger than their static-surface counterparts because
+the plant moves between identification cycles and the published value lags it;
+the inherited figures are larger because the plant moves away from a peak
+factor that stays on its box constraint. The bars do not separate those two
+causes, and Section~6.5 of the main article does (Figure~\ref{fig:muerrordecay}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/mu_error_by_scenario_decay_mu.pdf}
+\caption{Peak-friction error per axle on the decaying surface, drawn as
+Figure~\ref{fig:muerror}. The inherited run is incomplete.}
+\label{fig:muerrordecay}
 \end{figure}
 
 The force panels show the same ordering in two metrics. Front/rear RMSE is
@@ -544,7 +588,21 @@ $36.469$ N rear, with $R^2=0.984$ and $0.977$. The inherited run is incomplete
 because the recorded comparison reports a collision; its observed RMSE is
 $171.429$ N front and $178.341$ N rear, with $R^2=0.708$ and $0.647$. These
 partial-run values describe the available samples only and should not be read
-as a completed-lap comparison (Figure~\ref{fig:forcehistdecay}).
+as a completed-lap comparison (Figures~\ref{fig:forcebarsdecay}
+and~\ref{fig:forcehistdecay}). The inherited $R^2$ is positive here and
+negative on the static surface, which the sample counts explain rather than
+the model: that run is scored over $2597$ samples against $10744$ and ends
+before the surface reaches its floor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/tire_force_rmse_by_scenario_decay_mu.pdf}\\[2pt]
+\includegraphics[width=\textwidth]{Figures/tire_force_r2_by_scenario_decay_mu.pdf}
+\caption{Axle lateral-force comparison on the decaying surface, drawn as
+Figure~\ref{fig:forcebars}: RMSE (top) and $R^{2}$ (bottom). The inherited run
+is incomplete and its bars cover a shorter window.}
+\label{fig:forcebarsdecay}
+\end{figure}
 
 \begin{sidewaysfigure}
 \centering
@@ -568,6 +626,19 @@ metrics (Figure~\ref{fig:forcetime}).
 \label{fig:forcetime}
 \end{sidewaysfigure}
 
+% Landscape panel set: upright it scales below half and stops being legible.
+On the decaying surface the ground-truth envelope contracts over the run as the
+plant loses grip, and the corrected estimate follows it at $32.883/36.469$ N
+front/rear RMSE. The inherited trace ends at the collision, so its later
+samples are absent rather than small (Figure~\ref{fig:forcetimedecay}).
+
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=\textheight]{Figures/tire_force_timeseries_by_scenario_decay_mu.pdf}
+\caption{Axle lateral force and ground truth over separate decaying-surface runs.}
+\label{fig:forcetimedecay}
+\end{sidewaysfigure}
+
 At the model step of $0.035$ s, neither configuration improves on persistence
 for both reported states. For the corrected configuration, the lateral-velocity
 RMSE is $0.014$ m/s versus $0.011$ m/s for persistence, and the yaw-rate RMSE
@@ -582,6 +653,22 @@ runs; the former does not imply an improvement over persistence for the latter
 \includegraphics[width=\textwidth]{Figures/state_rmse_by_scenario_constant_mu.pdf}
 \caption{One-step prediction RMSE for $v_y$ and $\omega$ compared with persistence.}
 \label{fig:staterms}
+\end{figure}
+
+The decaying surface gives the same ordering and the same conclusion about
+persistence. The corrected lateral-velocity and yaw-rate RMSE are $0.011$ m/s
+and $0.037$ rad/s against persistence values of $0.007$ m/s and $0.004$ rad/s;
+the incomplete inherited run reports $0.055$ m/s and $0.105$ rad/s against
+$0.083$ m/s and $0.010$ rad/s. Persistence is again unbeaten on both signals
+for both configurations, so the one-step metric carries no more weight here
+than on the static surface (Figure~\ref{fig:statermsdecay}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/state_rmse_by_scenario_decay_mu.pdf}
+\caption{One-step prediction RMSE on the decaying surface, drawn as
+Figure~\ref{fig:staterms}.}
+\label{fig:statermsdecay}
 \end{figure}
 
 The lateral-velocity error histogram is narrower for the corrected
@@ -659,6 +746,20 @@ the compressed traces. The separate runs do not define paired observations
 \label{fig:statetime}
 \end{sidewaysfigure}
 
+% Landscape panel set: upright it scales below half and stops being legible.
+On the decaying surface the corrected traces overlap their ground truth for the
+whole run at $0.011$ m/s and $0.037$ rad/s RMSE, while the inherited traces
+stop at the collision and their last samples carry the departure rather than a
+prediction error. The separate runs again do not define paired observations
+(Figure~\ref{fig:statetimedecay}).
+
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=\textheight]{Figures/state_timeseries_by_scenario_decay_mu.pdf}
+\caption{Estimated states and ground truth over separate decaying-surface runs.}
+\label{fig:statetimedecay}
+\end{sidewaysfigure}
+
 
 For the constant-surface tracking error, the corrected configuration has a
 smaller standard deviation, $0.256$ m versus $0.318$ m, while the means are
@@ -704,6 +805,23 @@ dominated by the portion in which the identified model is active
 \includegraphics[width=\textwidth]{Figures/itae_by_scenario_constant_mu.pdf}
 \caption{Integrated time-weighted absolute lateral error, overall and by active controller.}
 \label{fig:itae}
+\end{figure}
+
+The decaying surface puts the same breakdown two orders of magnitude apart.
+The corrected configuration reports $18044.1$ overall, $136.2$ under
+pure pursuit and $17887.7$ under MPC; the incomplete inherited run reports
+$1316108.3$, $110.8$ and $1315977.4$. The pure-pursuit contributions stay
+within $23\%$ of each other while the MPC contributions differ by a factor of
+$74$, so the separation again falls entirely in the phase where the identified
+model is in the loop. The inherited MPC value is the track departure integrated
+over time and is not a tracking quality (Figure~\ref{fig:itaedecay}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/itae_by_scenario_decay_mu.pdf}
+\caption{Integrated time-weighted absolute lateral error on the decaying
+surface, drawn as Figure~\ref{fig:itae}.}
+\label{fig:itaedecay}
 \end{figure}
 
 \clearpage

@@ -8,7 +8,7 @@
 %%
 %% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
 %%=============================================================================
-\documentclass[sn-nature,Numbered,lineno,12pt]{sn-jnl}
+\documentclass[pdflatex,sn-nature,Numbered,lineno]{sn-jnl}
 
 \usepackage{graphicx}%
 \usepackage{multirow}%
@@ -123,15 +123,6 @@
 % --- benchmark arm names -------------------------------------------------------
 \newcommand{\oursarm}{\texttt{Excitation-\allowbreak S4D-\allowbreak Pinn}}
 \newcommand{\basearm}{\texttt{Baseline-\allowbreak NN-\allowbreak MSE}}
-
-\theoremstyle{thmstyleone}%
-\newtheorem{theorem}{Theorem}%
-\newtheorem{proposition}[theorem]{Proposition}%
-\theoremstyle{thmstyletwo}%
-\newtheorem{example}{Example}%
-\newtheorem{remark}{Remark}%
-\theoremstyle{thmstylethree}%
-\newtheorem{definition}{Definition}%
 
 % The floats here are large and every one of them is read against the
 % paragraph it sits in, so the default fractions, which reserve a fifth of each
@@ -894,7 +885,7 @@ does not excite, $E$ above all, at their nominal value instead of on a box edge.
 \subsection{What the rollout fit identifies, and why the loop must be damped}
 \label{subsec:contraction}
 
-\subsubsection{The rollout fit sees only the product $BCD$}
+\subsubsection{The rollout fit sees only the product \texorpdfstring{$BCD$}{BCD}}
 \label{subsec:bcd}
 In the virtual-data step the low-slip degeneracy of
 Section~\ref{subsec:identifiability} is stronger, and structural rather than
@@ -1064,7 +1055,13 @@ uses, the server multiplying it by the road surface's \num{0.70}.
 
 The identifier runs as a single ROS~2 node cycling a rolling FIFO buffer through
 four states (collect, train, await the controller's acknowledgement, run),
-re-identifying every $T_{\mathrm{reid}}=\SI{30}{\second}$. Coefficients are
+re-identifying every $T_{\mathrm{reid}}=\SI{30}{\second}$ spent in the run
+state. The interval is armed when the acknowledgement lands and not when the
+fit starts, so one published cycle costs $T_{\mathrm{reid}}$ plus the fit and
+the acknowledgement: on the runs of Section~\ref{sec:results} accepted sets
+arrive about \SI{140}{\second} of simulation time apart, and that cadence and
+not $T_{\mathrm{reid}}$ is what Section~\ref{subsec:resultsmu} measures the
+transport lag against. Coefficients are
 submitted over a service call whose non-acknowledgement leaves the previous
 model in place, so a rejected identification degrades to the last accepted model
 rather than to none. That acknowledgement also arms the scoring: a submission
@@ -1110,7 +1107,12 @@ its own quantities (run duration, handover time, lap time and every tracking
 error) on the ROS wall clock. The identifier and the force benchmark stamp
 theirs on the simulation clock, which the server advances faster than wall time,
 at a ratio between \num{1.28} and \num{1.66} across the four runs. Table~\ref{tab:comparison}
-labels each block with the clock it is measured on.
+labels each block with the clock it is measured on. Every identification
+timestamp and every friction rate in Section~\ref{subsec:resultsmu} is
+therefore a simulation-clock quantity, while the schedule of
+Eq.~\eqref{eq:decay} runs on the wall clock, so the two are not the same
+second; the \emph{ratio} of the published decay rate to the plant's is
+unaffected, both being read from the identifier's own clock.
 
 \subsubsection{Two friction schedules}
 \label{subsubsec:surface}
@@ -1243,7 +1245,8 @@ decaying surface's floor, so an arm has to move away from that prior, in the
 right direction, to score well, and on the decaying surface it has to keep
 moving.
 
-\subsection{Selecting the rollout operating point $(v,\delta_{\mathrm{sweep}})$}
+\subsection{Selecting the rollout operating point
+  \texorpdfstring{$(v,\delta_{\mathrm{sweep}})$}{(v, delta sweep)}}
 \label{subsec:sweep}
 
 This grid is where the rollout configuration the pipeline ships is
@@ -1378,7 +1381,7 @@ them.
 
 % Too wide for the text block at any readable size, so it is rotated, as the
 % template's guidance for a long table asks.
-\begin{sidewaystable}
+\begin{sidewaystable}[tbp]
 \caption{Cross-run comparison. Two configurations on two surfaces.}
 \label{tab:comparison}
 \centering
@@ -1441,8 +1444,10 @@ Section~\ref{subsec:resultsclosedloop}.
 \subsection{Identified tire model}
 \label{subsec:resultstire}
 
-The coefficient block of Table~\ref{tab:comparison} separates the two arms
-before any downstream metric does.
+Figure~\ref{fig:tirecurve} draws the curve each arm handed the controller on
+the static surface against the curve the plant actually carries, and the
+coefficient block of Table~\ref{tab:comparison} separates the two arms before
+any downstream metric does.
 
 First, no coefficient of \oursarm{} rests on a box constraint in any accepted
 identification of either run. \basearm{} puts $D$ on its upper bound of
@@ -1460,6 +1465,29 @@ iterates touch. A peak factor of \num{2.000} against a plant realising
 \num{0.700} is less a \SI{186}{\percent} parameter error than the box-edge
 signature of Section~\ref{subsec:identifiability}: the coefficient is not
 identified, and no per-coefficient bounds check distinguishes that from a fit.
+
+\begin{figure}[htbp]
+\centering
+% The source file's third panel redraws Table~\ref{tab:comparison}'s
+% coefficient block as a bar chart, so it is trimmed away. Trim is in PDF
+% points on the file's 540x792 pt page: the bar panel and its rotated tick
+% labels occupy the bottom 292 pt, and the top 28 carry a suptitle the caption
+% already states.
+\includegraphics[trim=0 292 0 28, clip, width=\textwidth]{Figures/pacejka_identified_vs_nominal_by_scenario_constant_mu.pdf}
+\caption{Axle lateral force against slip angle on the static surface: the last
+accepted identification of each configuration, evaluated at the static axle
+loads of Table~\ref{tab:ref}, against the plant's own curve
+Eq.~\eqref{eq:physx} at $\mu=\num{0.70}$ (black). \oursarm{} follows the plant
+through the linear range and saturates \SI{10}{\percent} above it.
+\basearm{} carries $D$ on its \num{2.0} box constraint, so its front curve
+saturates near \SI{2700}{\newton} against the plant's \SI{960}{\newton} and is
+steeper everywhere, the railed peak factor multiplying the slope through
+Eq.~\eqref{eq:stiffness}. The order-of-magnitude force RMSE of
+Table~\ref{tab:comparison} is that separation read at the slip angles this lap
+visits, $P_{99}(|\alpha|)=\SI{2.7}{\degree}$, well inside the linear range of
+all three curves.}
+\label{fig:tirecurve}
+\end{figure}
 
 Second, the linear range is identified rather than inherited. Every stiffness in
 the table is Eq.~\eqref{eq:stiffness} at the static axle loads
@@ -1531,12 +1559,17 @@ $t=\SI{145.1}{\second}$, and the published peak factor then falls monotonically:
 \num{0.706}, \num{0.679}, \num{0.609}, \num{0.525} and \num{0.460}, against a
 plant falling from \num{0.580} to \num{0.350} over the same interval. Read as a
 rate, the identifier recovers the decay itself: the published sequence falls at
-$4.28\times10^{-4}\,\si{\per\second}$ against the plant's
-$4.00\times10^{-4}\,\si{\per\second}$, a
+$4.28\times10^{-4}$ against the plant's $4.00\times10^{-4}$ per simulation
+second, a
 \SI{7}{\percent} error on the quantity that a static surface cannot test at all.
+Both rates are read from the identifier's own clock, so the comparison does not
+depend on the clock ratio of Section~\ref{subsec:setup}; neither equals the
+$\num{7}\times10^{-4}\,\si{\per\second}$ of effective friction that
+Eq.~\eqref{eq:decay} removes per \emph{wall} second.
 Read as a level it carries two offsets, and separating them matters. Each cycle
 is fitted on the buffer that preceded it, so the published value describes the
-surface of roughly one cycle earlier; against the plant one cycle back the
+surface of roughly one cycle earlier, the \SI{145}{\second} of simulation time
+between accepted sets on this run (Section~\ref{subsec:deployment}); against the plant one cycle back the
 residual is \SIrange{10.9}{17.4}{\percent} high, mean \SI{14.3}{\percent},
 against the \SI{10.7}{\percent} the same estimator carries on a surface that
 does not move. The apparent whole-run RMSE of \num{0.209} is therefore that
@@ -1801,15 +1834,22 @@ published $D$ and not by the derate.
 \label{subsec:runtime}
 
 One S4D identification, six co-identification iterations on a \SI{30}{\second}
-lap, takes \SI{20.9}{\second} end to end, inside the \SI{30}{\second}
-re-identification period. The reduction from the \SI{181.4}{\second} it
-originally took is exact: no epoch count, iteration count, early-stopping rule
-or loss weight changed, and the identified coefficients agree to four decimal
-places. That margin is what makes the decaying-surface result possible at all,
-and it is also what bounds it: one cycle of lag on a surface moving at
+lap, takes \SI{20.9}{\second} end to end on an isolated synthetic buffer,
+inside the \SI{30}{\second} re-identification period. The reduction from the
+\SI{181.4}{\second} it originally took is exact: no epoch count, iteration
+count, early-stopping rule or loss weight changed, and the identified
+coefficients agree to four decimal places. In the closed loop the fit shares
+the host with the simulator and the controller and the period is armed only
+once the controller acknowledges, so the \SI{20.9}{\second} is not the cadence:
+accepted sets arrive about \SI{140}{\second} of simulation time apart on all
+four runs (Section~\ref{subsec:deployment}), and the \SI{181.4}{\second} fit
+would not have fitted inside even that. The cadence is what bounds the
+decaying-surface result: one cycle of lag on a surface moving at
 Eq.~\eqref{eq:decay}'s rate costs the \SIrange{10.9}{17.4}{\percent} offset of
 Section~\ref{subsec:resultsmu}, and a surface moving ten times faster would cost
-ten times that. The per-phase breakdown is in the supplementary material.
+ten times that. Shortening the cadence, not the isolated fit, is therefore the
+remedy, and the gap between the two is where the room to do it is. The
+per-phase breakdown is in the supplementary material.
 
 % === VII. INTEGRATION WITH THE CONTROLLER ====================================
 \section{Integration with the Controller}
@@ -1942,6 +1982,17 @@ change slow relative to its own cycle, with the scaling of
 Section~\ref{subsec:runtime}. Step changes, which the scenario file also
 carries, are not run, and the lag the decay exposes would appear on a step as
 an overshoot of the whole cycle.
+\item \textbf{The identification cadence is about \SI{140}{\second}, not the
+configured \SI{30}{\second}.} The re-identification interval is armed after the
+controller acknowledges rather than at the end of the fit, and the fit itself
+runs alongside the simulator and the controller on one host, so five accepted
+sets per run arrive roughly \SI{140}{\second} of simulation time apart
+(Section~\ref{subsec:deployment}). Every decaying-surface level error reported
+here therefore carries that cadence as transport lag, and the
+\SIrange{10.9}{17.4}{\percent} residual of Section~\ref{subsec:resultsmu} is a
+property of this cadence on this decay rate rather than of the estimator. What
+the runs establish is the decay \emph{rate}, which the lag shifts but does not
+bias; the level would have to be re-measured at a shorter cadence.
 \item \textbf{The two surfaces were run on different controller builds.} The
 decaying-surface pair carries a grip rate limiter, a binding-axle derate and the
 fast-$\mu$ hook of Table~\ref{tab:scenarios}, none of which are in the
@@ -2037,8 +2088,10 @@ one cycle of transport lag as the dominant error on a moving surface, worth
 \SIrange{10.9}{17.4}{\percent} at the rate used here and proportionally more at
 a faster one. Two experiments follow directly, both scenario-file rows: the step
 schedules, on which the same lag appears as a bounded overshoot rather than a
-standing offset, and a shorter re-identification period, which the
-\SI{20.9}{\second} cycle cost of Section~\ref{subsec:runtime} leaves room for.
+standing offset, and a shorter cadence, for which the gap between the
+\SI{20.9}{\second} isolated fit and the \SI{140}{\second} observed cadence of
+Section~\ref{subsec:runtime} leaves room. Where that gap goes is the first
+thing to measure.
 \item \textbf{Run the ablations of Section~\ref{subsec:ablations} in the loop.}
 The relaxation sweep, the $D$-pinning comparison and the S4D and objective
 ablations are offline replays, enough to attribute the result but not to confirm
