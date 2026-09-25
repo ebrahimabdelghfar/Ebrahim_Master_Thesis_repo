@@ -26,7 +26,7 @@ To keep the review double-blind, the present manuscript does not cite it.
 
 Tire models identified while a vehicle drives are now available from on-track
 identification pipelines, and adaptive or learning-based model predictive
-controllers can in principle use them. What is less documented is how such a
+controllers can in principle use them. Less is documented about how such a
 model enters a running control loop: which controller drives before an
 admissible model exists, how admissibility is decided across process
 boundaries, and how an identified change of grip reaches the constraints of a

@@ -1,0 +1,4 @@
+mpc_path_tracking:
+  ros__parameters:
+    limits:
+      sigma_tighten_gain: 0.0

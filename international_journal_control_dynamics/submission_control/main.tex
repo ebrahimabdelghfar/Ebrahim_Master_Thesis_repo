@@ -361,7 +361,7 @@ Reference governors & \cite{garone2017reference} & Constraints via reference & N
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:litmatrix} summarises the landscape. The methods closest in
+Table~\ref{tab:litmatrix} summarises these methods. The methods closest in
 objective are the friction-adaptive nonlinear MPCs; they differ in mechanism,
 since they place the friction estimate inside the optimisation, while this work
 keeps a linear time-varying quadratic program and moves the friction knowledge
@@ -644,7 +644,7 @@ Re-entering MPC after a fall-back requires a stored version the MPC has not yet
 received. The manager therefore cannot oscillate between the two controllers
 faster than the identifier publishes, which acts as a dwell time equal to the
 identification cadence, observed at \SIrange{81}{85}{\second} in
-Section~\ref{sec:results}. This is the mechanism by which the supervisor avoids
+Section~\ref{sec:results}. In this way the supervisor avoids
 the chattering that hysteresis and dwell-time logics are designed to
 prevent~\cite{hespanha2003hysteresis,liberzon2003switching}; we do not derive a
 stability bound for the switched loop from it.
@@ -970,7 +970,7 @@ a_{c,k}=\begin{cases}a^{\star}_{k}, & a^{\star}_{k}\le a_{c,k-1},\\
 \label{eq:rate}
 \end{equation}
 with $\rho_{\uparrow}=\SI{0.5}{\meter\per\second\squared}$ per second, because
-a set that reports more grip is a claim the next cycle has yet to confirm. With
+the next cycle has not yet confirmed a set that reports more grip. With
 the budget $a_{g}=u\,a_{c}$ the reference limits are
 \begin{equation}
 \begin{aligned}
@@ -1234,8 +1234,8 @@ Before the departure the two configurations tracked with the same accuracy:
 \SI{0.158}{\meter} against \SI{0.150}{\meter} RMS, the comparison run being
 \SI{1.1}{\meter\per\second} faster on average. The integrated run commanded a
 smoother steering signal, \SI{0.038}{\radian\per\second} RMS steering rate
-against \SI{0.060}{\radian\per\second}, and a lower heading error. What
-separates the two runs is the departure at $t=\SI{243}{\second}$, after which
+against \SI{0.060}{\radian\per\second}, and a lower heading error. The two
+runs diverge at the departure at $t=\SI{243}{\second}$, after which
 \SI{39}{\percent} of the comparison run's MPC samples lie more than a metre off
 the path. Figure~\ref{fig:box} shows the same errors as distributions per active
 controller. The pure-pursuit phases differ from the MPC phases in speed
@@ -1473,8 +1473,8 @@ overstated the tire.
 \label{sec:discussion}
 
 The integrated run stayed on the track because its reference was cut below
-the plant's friction at every point of the run, and the budget's margin, more
-than the identifier's accuracy, is what achieved it. After the first set the
+the plant's friction at every point of the run. The budget's margin achieved
+this despite the identifier's error. After the first set the
 identified peak factor overstated the plant by \SIrange{22}{31}{\percent}, and
 the ceiling as a whole by up to \SI{79}{\percent}. The product $u\chi$, between
 \num{0.54} and \num{0.63} over the run, absorbed that error and left
@@ -1492,7 +1492,7 @@ caused came from the shape factor, which was not enough to slow a raceline
 already below the cap. The reference therefore kept its full demand while the
 plant's friction fell to within \SI{4}{\percent} of it. The two runs tracked
 equally well up to that point, so accuracy in the nominal regime did not
-predict the outcome. What separated them was whether the model's change of
+predict the outcome; the runs differed in whether the model's change of
 grip reached the reference. The no-grip-budget arm separates the two causes
 of the departure. With the identified tires in its prediction model and an
 uncut reference, the vehicle left the track once the reference asked for
@@ -1503,7 +1503,7 @@ comparison run's overstated tire, which changes the steering the MPC chooses
 near the limit, brought the departure forward to a point where the reference
 still asked for \SI{4}{\percent} less than the plant held.
 
-The ablation bears on the budget's individual terms as follows. The
+Among the budget's individual terms, the
 uncertainty tightening was necessary in this configuration, but only because
 the fast friction ratio can rise. The ratio is referenced to the set it
 follows, so it can report a change of the surface since that set was fitted but
@@ -1539,12 +1539,12 @@ estimated performance. It selects by admissibility, and it obtains a dwell time
 from the identifier's cadence rather than from hysteresis on a performance
 signal.
 
-For practice, the results suggest two things. A model admission protocol with
+For practice, the results suggest that a model admission protocol with
 acknowledgements from the consumer is inexpensive and prevents the controller
-from driving on a model it has not checked, but a plausibility box alone is a
-weak check: it rejected sets for a numerical-precision reason in the comparison
-run and accepted a set whose peak factor was three times the plant's. And the
-margin between an identified grip ceiling and what the reference may use has
+from driving on a model it has not checked, but that a plausibility box alone
+is a weak check: it rejected sets for a numerical-precision reason in the
+comparison run and accepted a set whose peak factor was three times the
+plant's. They also suggest that the margin between an identified grip ceiling and what the reference may use has
 to be sized against the identifier's bias and transport lag, which here were
 larger than the uncertainty the fast estimate reported.
 
@@ -1605,8 +1605,8 @@ laps at \SI{0.139}{\meter} RMS lateral error with sub-\SI{4}{\milli\second}
 solves, its reference never used more than \SI{93}{\percent} of the plant's
 friction, and a configuration whose identifier saturated left the track at the
 point where the plant's friction approached the reference's demand. The
-evidence shows that the model's change of grip reaching the reference is what
-kept the vehicle on the track. A single-run ablation found that the vehicle
+evidence shows that the vehicle stayed on the track because the model's change
+of grip reached the reference. A single-run ablation found that the vehicle
 left the track without the grip budget and without the uncertainty
 tightening, which on this schedule offsets the fast friction ratio's upward
 excursions, while removing the binding-axle factor put the reference above the

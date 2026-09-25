@@ -87,6 +87,11 @@ void ParameterManager::declareAll()
   // a waypoint cannot spend both in full at once. See
   // ReferenceTrajectoryHandler::setFrictionEllipse.
   node_->declare_parameter<bool>("limits.friction_ellipse", true);
+  // Ablation switches for the grip budget. `grip_budget` false keeps the identified
+  // tire in the prediction model but never cuts the reference by grip.
+  node_->declare_parameter<bool>("limits.grip_budget", true);
+  node_->declare_parameter<bool>("limits.axle_ceiling", true);
+  node_->declare_parameter<bool>("limits.shape_utilization", true);
   // How fast the grip ceiling is allowed to RECOVER, in m/s^2 per second. Drops
   // always apply at once; a recovery is a claim the next identification has yet
   // to confirm. Non-positive disables the ramp.

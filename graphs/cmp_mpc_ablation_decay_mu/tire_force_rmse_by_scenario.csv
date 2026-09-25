@@ -1,0 +1,15 @@
+scenario,category,value
+MPC-full,front_sum_fy,32.379
+MPC-full,rear_sum_fy,36.454
+MPC-no-fast-mu,front_sum_fy,36.211
+MPC-no-fast-mu,rear_sum_fy,43.768
+MPC-no-sigma,front_sum_fy,102.355
+MPC-no-sigma,rear_sum_fy,86.432
+MPC-no-shape,front_sum_fy,27.579
+MPC-no-shape,rear_sum_fy,32.227
+MPC-no-axle,front_sum_fy,43.797
+MPC-no-axle,rear_sum_fy,48.975
+MPC-no-ellipse,front_sum_fy,34.908
+MPC-no-ellipse,rear_sum_fy,41.177
+MPC-no-grip-budget,front_sum_fy,99.55
+MPC-no-grip-budget,rear_sum_fy,97.245

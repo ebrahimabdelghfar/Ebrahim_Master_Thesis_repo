@@ -24,6 +24,12 @@ def generate_launch_description():
     config_file_arg = DeclareLaunchArgument(
         'config_file', default_value=default_config,
         description='Path to the mpc_path_tracking parameter YAML file')
+    # Loaded after config_file and before the CLI dict, so a benchmark scenario can
+    # flip ablation switches without a full copy of the YAML. The default reloads
+    # config_file, which changes nothing.
+    overrides_file_arg = DeclareLaunchArgument(
+        'overrides_file', default_value=default_config,
+        description='Parameter YAML layered over config_file (benchmark ablations)')
     odom_topic_arg = DeclareLaunchArgument(
         'odom_topic', default_value=params['odom_topic'],
         description='Odometry input topic')
@@ -60,6 +66,7 @@ def generate_launch_description():
         output='screen',
         parameters=[
             LaunchConfiguration('config_file'),
+            LaunchConfiguration('overrides_file'),
             {
                 'odom_topic': LaunchConfiguration('odom_topic'),
                 'waypoint_topic': LaunchConfiguration('waypoint_topic'),
@@ -73,6 +80,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         config_file_arg,
+        overrides_file_arg,
         odom_topic_arg,
         waypoint_topic_arg,
         drive_topic_arg,

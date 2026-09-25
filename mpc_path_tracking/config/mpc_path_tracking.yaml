@@ -70,6 +70,9 @@ mpc_path_tracking:
       lateral_accel_max: 6.5       # m/s^2
       grip_utilization: 0.75        # fraction of the identified grip ceiling
       friction_ellipse: true        # a_lon = a_lon_max*sqrt(1-(a_y/a_lat_max)^2)
+      grip_budget: true             # false: identified tire in the model only, no grip cut
+      axle_ceiling: true            # false: static-load axle sum, no braking load transfer
+      shape_utilization: true       # false: grip_utilization not derated by peak slip angle
       grip_rise_rate_per_s: 0.5     # m/s^2 per s; grip DROPS apply instantly
       critical_speed_safety: 0.9    # reference speed cap as a fraction of v_crit
       critical_speed_floor: 3.0     # m/s, below this cap the tire set is rejected

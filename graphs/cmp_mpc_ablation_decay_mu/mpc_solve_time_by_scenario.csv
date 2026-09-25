@@ -1,0 +1,15 @@
+scenario,category,value
+MPC-full,RMS,0.3888505962410846
+MPC-full,Max,3.886091
+MPC-no-fast-mu,RMS,0.3875996056676631
+MPC-no-fast-mu,Max,2.944542
+MPC-no-sigma,RMS,0.518934039839853
+MPC-no-sigma,Max,2.817266
+MPC-no-shape,RMS,0.4004902756653097
+MPC-no-shape,Max,4.312732
+MPC-no-axle,RMS,0.39280636963111776
+MPC-no-axle,Max,4.526288
+MPC-no-ellipse,RMS,0.3875028678934622
+MPC-no-ellipse,Max,4.545253
+MPC-no-grip-budget,RMS,0.6756704919851848
+MPC-no-grip-budget,Max,7.521372

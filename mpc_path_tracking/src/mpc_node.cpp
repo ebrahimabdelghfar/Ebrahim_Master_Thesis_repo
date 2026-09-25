@@ -209,8 +209,10 @@ private:
     mu_anchor_ = fast_mu_valid_ ? fast_mu_ : 0.0;
     fast_ratio_ = 1.0;
     applyGripTarget(pacejka_grip_ceiling_);
-    util_shape_ = grip::shapeUtilization(
-      tire, reference_tire_, get_parameter("limits.grip_utilization").as_double());
+    const double base_util = get_parameter("limits.grip_utilization").as_double();
+    util_shape_ = get_parameter("limits.shape_utilization").as_bool()
+      ? grip::shapeUtilization(tire, reference_tire_, base_util)
+      : base_util;
     if (ref_handler_.hasWaypoints()) {
       ingestWaypoints();
     }
@@ -324,7 +326,7 @@ private:
   // is no ceiling and the operator's caps alone apply.
   double effectiveGripBudget()
   {
-    if (!(identified_grip_ceiling_ > 0.0)) {
+    if (!(identified_grip_ceiling_ > 0.0) || !get_parameter("limits.grip_budget").as_bool()) {
       return std::numeric_limits<double>::infinity();
     }
     double util = util_shape_;
@@ -337,12 +339,21 @@ private:
     return identified_grip_ceiling_ * util;
   }
 
+  // Ablation switch: 1.0 treats the static-load axle sum as reachable.
+  double axleRatio()
+  {
+    return get_parameter("limits.axle_ceiling").as_bool() ? axle_lateral_ratio_ : 1.0;
+  }
+
   // Which limit is actually binding, and where the grip figure came from, for
   // the ingest log.
   std::string gripSourceDescription()
   {
     if (!(identified_grip_ceiling_ > 0.0)) {
       return "limits.lateral_accel_max, no tire identification yet";
+    }
+    if (!get_parameter("limits.grip_budget").as_bool()) {
+      return "limits.lateral_accel_max, grip budget disabled by limits.grip_budget";
     }
     char buf[256];
     std::snprintf(
@@ -353,8 +364,8 @@ private:
       identified_grip_ceiling_, pacejka_grip_ceiling_, fast_ratio_,
       fastEstimateFresh() ? "fast mu live" : "D only",
       effectiveGripBudget() / identified_grip_ceiling_,
-      get_parameter("limits.grip_utilization").as_double(), util_shape_, axle_lateral_ratio_,
-      effectiveGripBudget() * axle_lateral_ratio_,
+      get_parameter("limits.grip_utilization").as_double(), util_shape_, axleRatio(),
+      effectiveGripBudget() * axleRatio(),
       get_parameter("limits.lateral_accel_max").as_double());
     return buf;
   }
@@ -438,7 +449,7 @@ private:
     const double a_grip = effectiveGripBudget();
     ref_handler_.setLateralAccelLimit(
       std::min(
-        get_parameter("limits.lateral_accel_max").as_double(), a_grip * axle_lateral_ratio_));
+        get_parameter("limits.lateral_accel_max").as_double(), a_grip * axleRatio()));
     // The same budget bounds braking and driving. Leaving these at their yaml
     // values means the backward sweep keeps believing in a braking authority the
     // surface no longer supports, and the reference then arrives at the apex too

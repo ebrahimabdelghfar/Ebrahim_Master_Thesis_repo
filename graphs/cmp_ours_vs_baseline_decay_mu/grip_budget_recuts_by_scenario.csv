@@ -1,0 +1,110 @@
+scenario,t_run_s,speed_cap_mps,lateral_cap_mps2,grip_ceiling_mps2,pacejka_ceiling_mps2,fast_mu_ratio,utilization,shape_utilization,axle_ratio,lateral_grip_mps2,reference_peak_mps2,source
+Excitation-S4D-Pinn-decay-mu,-0.68196702003479,27.77,6.5,nan,nan,nan,nan,nan,nan,nan,4.98,"limits.lateral_accel_max, no tire identification yet"
+Excitation-S4D-Pinn-decay-mu,88.70202732086182,27.77,6.18,9.87,9.87,1.0,0.75,0.75,0.84,6.18,4.98,D only
+Excitation-S4D-Pinn-decay-mu,88.7028591632843,27.77,6.18,9.87,9.87,1.0,0.75,0.75,0.84,6.18,4.98,D only
+Excitation-S4D-Pinn-decay-mu,96.66639304161072,27.77,5.69,9.87,9.87,1.0,0.69,0.75,0.84,5.69,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,97.66649961471558,27.77,6.04,10.37,9.87,1.06,0.7,0.75,0.84,6.04,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,98.66397190093994,27.77,5.83,9.65,9.87,0.98,0.72,0.75,0.84,5.83,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,99.66306471824646,27.77,5.69,9.39,9.87,0.95,0.73,0.75,0.84,5.69,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,100.66650176048279,27.77,5.95,9.87,9.87,1.0,0.72,0.75,0.84,5.95,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,101.66376805305481,27.77,6.26,10.37,9.87,1.05,0.72,0.75,0.84,6.26,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,102.66404914855957,27.77,6.09,9.99,9.87,1.01,0.73,0.75,0.84,6.09,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,103.6621265411377,27.77,6.08,9.99,9.87,1.01,0.73,0.75,0.84,6.08,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,104.66683197021484,27.77,6.33,10.49,9.87,1.11,0.72,0.75,0.84,6.33,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,105.66634678840637,27.77,6.5,10.99,9.87,1.14,0.72,0.75,0.84,6.63,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,106.66400456428528,27.77,6.5,10.84,9.87,1.1,0.72,0.75,0.84,6.54,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,107.66761231422424,27.77,6.48,10.78,9.87,1.09,0.72,0.75,0.84,6.48,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,108.66633868217468,27.77,6.42,10.66,9.87,1.08,0.72,0.75,0.84,6.42,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,109.66250586509705,27.77,6.05,10.03,9.87,1.02,0.72,0.75,0.84,6.05,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,110.66612529754639,27.77,5.78,9.64,9.87,0.98,0.72,0.75,0.84,5.78,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,111.66861534118652,27.77,5.22,9.26,9.87,0.94,0.68,0.75,0.84,5.22,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,112.66535949707031,27.77,5.66,9.76,9.87,1.01,0.69,0.75,0.84,5.66,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,113.66465282440186,27.77,5.45,9.24,9.87,0.94,0.71,0.75,0.84,5.45,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,114.66269445419312,27.77,5.16,8.69,9.87,0.88,0.71,0.75,0.84,5.16,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,115.66490960121155,27.77,4.97,8.39,9.87,0.85,0.71,0.75,0.84,4.97,4.97,fast mu live
+Excitation-S4D-Pinn-decay-mu,116.66527104377747,27.77,4.95,8.36,9.87,0.85,0.71,0.75,0.84,4.95,4.95,fast mu live
+Excitation-S4D-Pinn-decay-mu,117.66255307197571,27.77,5.12,8.65,9.87,0.88,0.71,0.75,0.84,5.12,4.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,171.16099762916565,27.77,4.35,6.92,6.92,1.0,0.75,0.75,0.84,4.35,4.35,D only
+Excitation-S4D-Pinn-decay-mu,171.1620054244995,27.77,4.35,6.92,6.92,1.0,0.75,0.75,0.84,4.35,4.35,D only
+Excitation-S4D-Pinn-decay-mu,178.08280897140503,27.77,3.21,5.67,6.92,0.82,0.68,0.75,0.84,3.21,3.21,fast mu live
+Excitation-S4D-Pinn-decay-mu,179.08178091049194,27.77,2.97,5.26,6.92,0.76,0.67,0.75,0.84,2.97,2.97,fast mu live
+Excitation-S4D-Pinn-decay-mu,185.08600997924805,27.77,2.82,4.87,6.92,0.7,0.69,0.75,0.84,2.82,2.82,fast mu live
+Excitation-S4D-Pinn-decay-mu,186.08371663093567,27.77,3.07,5.31,6.92,0.77,0.69,0.75,0.84,3.07,3.07,fast mu live
+Excitation-S4D-Pinn-decay-mu,187.0843951702118,27.77,3.12,5.34,6.92,0.77,0.7,0.75,0.84,3.12,3.12,fast mu live
+Excitation-S4D-Pinn-decay-mu,188.08583974838257,27.77,3.03,5.13,6.92,0.74,0.7,0.75,0.84,3.03,3.03,fast mu live
+Excitation-S4D-Pinn-decay-mu,189.08391976356506,27.77,3.17,5.44,6.92,0.79,0.7,0.75,0.84,3.17,3.17,fast mu live
+Excitation-S4D-Pinn-decay-mu,190.08421874046326,27.77,3.29,5.72,6.92,0.83,0.68,0.75,0.84,3.29,3.29,fast mu live
+Excitation-S4D-Pinn-decay-mu,191.0877058506012,27.77,3.35,5.79,6.92,0.84,0.69,0.75,0.84,3.35,3.35,fast mu live
+Excitation-S4D-Pinn-decay-mu,192.08611059188843,27.77,3.3,5.67,6.92,0.82,0.69,0.75,0.84,3.3,3.3,fast mu live
+Excitation-S4D-Pinn-decay-mu,194.08445405960083,27.77,3.75,6.67,6.92,1.04,0.67,0.75,0.84,3.75,3.75,fast mu live
+Excitation-S4D-Pinn-decay-mu,195.0856101512909,27.77,3.96,7.17,6.92,1.07,0.66,0.75,0.84,3.96,3.96,fast mu live
+Excitation-S4D-Pinn-decay-mu,196.08625268936157,27.77,3.93,7.15,6.92,1.03,0.66,0.75,0.84,3.93,3.93,fast mu live
+Excitation-S4D-Pinn-decay-mu,197.0852916240692,27.77,3.67,6.74,6.92,0.97,0.65,0.75,0.84,3.67,3.67,fast mu live
+Excitation-S4D-Pinn-decay-mu,255.66012525558472,27.77,4.19,6.67,6.67,1.0,0.75,0.75,0.84,4.19,4.19,D only
+Excitation-S4D-Pinn-decay-mu,255.6610255241394,27.77,4.19,6.67,6.67,1.0,0.75,0.75,0.84,4.19,4.19,D only
+Excitation-S4D-Pinn-decay-mu,262.5478038787842,27.77,4.71,8.0,6.67,1.2,0.7,0.75,0.84,4.71,4.71,fast mu live
+Excitation-S4D-Pinn-decay-mu,263.54905700683594,27.77,4.56,7.53,6.67,1.13,0.72,0.75,0.84,4.56,4.56,fast mu live
+Excitation-S4D-Pinn-decay-mu,264.54413294792175,27.77,4.13,6.7,6.67,1.0,0.74,0.75,0.84,4.13,4.13,fast mu live
+Excitation-S4D-Pinn-decay-mu,265.5524652004242,27.77,4.18,6.81,6.67,1.02,0.73,0.75,0.84,4.18,4.18,fast mu live
+Excitation-S4D-Pinn-decay-mu,266.54398488998413,27.77,4.29,7.02,6.67,1.05,0.73,0.75,0.84,4.29,4.29,fast mu live
+Excitation-S4D-Pinn-decay-mu,267.5429337024689,27.77,4.26,6.97,6.67,1.05,0.73,0.75,0.84,4.26,4.26,fast mu live
+Excitation-S4D-Pinn-decay-mu,268.54699969291687,27.77,4.21,6.88,6.67,1.03,0.73,0.75,0.84,4.21,4.21,fast mu live
+Excitation-S4D-Pinn-decay-mu,269.54471039772034,27.77,4.04,6.61,6.67,0.99,0.73,0.75,0.84,4.04,4.04,fast mu live
+Excitation-S4D-Pinn-decay-mu,270.5460350513458,27.77,3.51,6.03,6.67,0.9,0.7,0.75,0.84,3.51,3.51,fast mu live
+Excitation-S4D-Pinn-decay-mu,271.54326009750366,27.77,3.78,6.38,6.67,0.96,0.71,0.75,0.84,3.78,3.78,fast mu live
+Excitation-S4D-Pinn-decay-mu,272.545378446579,27.77,3.52,5.87,6.67,0.88,0.72,0.75,0.84,3.52,3.52,fast mu live
+Excitation-S4D-Pinn-decay-mu,273.54472303390503,27.77,3.43,5.68,6.67,0.85,0.72,0.75,0.84,3.43,3.43,fast mu live
+Excitation-S4D-Pinn-decay-mu,274.54344606399536,27.77,3.31,5.49,6.67,0.82,0.72,0.75,0.84,3.31,3.31,fast mu live
+Excitation-S4D-Pinn-decay-mu,275.541925907135,27.77,3.27,5.44,6.67,0.82,0.72,0.75,0.84,3.27,3.27,fast mu live
+Excitation-S4D-Pinn-decay-mu,276.5419018268585,27.77,3.33,5.55,6.67,0.83,0.72,0.75,0.84,3.33,3.33,fast mu live
+Excitation-S4D-Pinn-decay-mu,283.5432734489441,27.77,3.53,6.1,6.67,0.92,0.69,0.75,0.84,3.53,3.53,fast mu live
+Excitation-S4D-Pinn-decay-mu,284.54428243637085,27.77,3.25,5.45,6.67,0.82,0.71,0.75,0.84,3.25,3.25,fast mu live
+Excitation-S4D-Pinn-decay-mu,285.54586720466614,27.77,3.31,5.5,6.67,0.83,0.72,0.75,0.84,3.31,3.31,fast mu live
+Excitation-S4D-Pinn-decay-mu,337.8192071914673,27.77,3.75,5.97,5.97,1.0,0.75,0.75,0.84,3.75,3.75,D only
+Excitation-S4D-Pinn-decay-mu,337.82018852233887,27.77,3.75,5.97,5.97,1.0,0.75,0.75,0.84,3.75,3.75,D only
+Excitation-S4D-Pinn-decay-mu,346.6852538585663,27.77,3.5,5.87,5.97,0.98,0.71,0.75,0.84,3.5,3.5,fast mu live
+Excitation-S4D-Pinn-decay-mu,347.6809456348419,27.77,3.54,5.92,5.97,0.99,0.71,0.75,0.84,3.54,3.54,fast mu live
+Excitation-S4D-Pinn-decay-mu,348.6892068386078,27.77,3.61,6.02,5.97,1.01,0.71,0.75,0.84,3.61,3.61,fast mu live
+Excitation-S4D-Pinn-decay-mu,349.682137966156,27.77,3.62,6.03,5.97,1.01,0.72,0.75,0.84,3.62,3.62,fast mu live
+Excitation-S4D-Pinn-decay-mu,350.6853632926941,27.77,3.78,6.36,5.97,1.07,0.71,0.75,0.84,3.78,3.78,fast mu live
+Excitation-S4D-Pinn-decay-mu,351.6875100135803,27.77,3.86,6.71,5.97,1.12,0.69,0.75,0.84,3.86,3.86,fast mu live
+Excitation-S4D-Pinn-decay-mu,352.6832935810089,27.77,3.63,6.11,5.97,1.02,0.71,0.75,0.84,3.63,3.63,fast mu live
+Excitation-S4D-Pinn-decay-mu,353.68493604660034,27.77,3.73,6.24,5.97,1.04,0.71,0.75,0.84,3.73,3.73,fast mu live
+Excitation-S4D-Pinn-decay-mu,354.685729265213,27.77,3.81,6.39,5.97,1.07,0.71,0.75,0.84,3.81,3.81,fast mu live
+Excitation-S4D-Pinn-decay-mu,355.6824297904968,27.77,3.88,6.5,5.97,1.09,0.71,0.75,0.84,3.88,3.88,fast mu live
+Excitation-S4D-Pinn-decay-mu,356.68397092819214,27.77,3.91,6.58,5.97,1.1,0.71,0.75,0.84,3.91,3.91,fast mu live
+Excitation-S4D-Pinn-decay-mu,357.6825339794159,27.77,3.86,6.53,5.97,1.09,0.7,0.75,0.84,3.86,3.86,fast mu live
+Excitation-S4D-Pinn-decay-mu,358.68135476112366,27.77,3.78,6.48,5.97,1.08,0.7,0.75,0.84,3.78,3.78,fast mu live
+Excitation-S4D-Pinn-decay-mu,367.6844325065613,27.77,3.66,6.15,5.97,1.03,0.71,0.75,0.84,3.66,3.66,fast mu live
+Excitation-S4D-Pinn-decay-mu,419.33806848526,27.77,3.24,5.15,5.15,1.0,0.75,0.75,0.84,3.24,3.24,D only
+Excitation-S4D-Pinn-decay-mu,419.33888030052185,27.77,3.24,5.15,5.15,1.0,0.75,0.75,0.84,3.24,3.24,D only
+Excitation-S4D-Pinn-decay-mu,426.152626991272,27.77,2.69,4.53,5.15,0.88,0.71,0.75,0.84,2.69,2.69,fast mu live
+Excitation-S4D-Pinn-decay-mu,427.15194177627563,27.77,2.98,5.03,5.15,0.99,0.71,0.75,0.84,2.98,2.98,fast mu live
+Excitation-S4D-Pinn-decay-mu,428.1612756252289,27.77,3.07,5.21,5.15,1.01,0.7,0.75,0.84,3.07,3.07,fast mu live
+Excitation-S4D-Pinn-decay-mu,429.15095591545105,27.77,3.31,5.71,5.15,1.11,0.69,0.75,0.84,3.31,3.31,fast mu live
+Excitation-S4D-Pinn-decay-mu,430.14608550071716,27.77,3.14,5.44,5.15,1.06,0.69,0.75,0.84,3.14,3.14,fast mu live
+Excitation-S4D-Pinn-decay-mu,431.1470639705658,27.77,2.82,4.89,5.15,0.95,0.69,0.75,0.84,2.82,2.82,fast mu live
+Excitation-S4D-Pinn-decay-mu,432.14554953575134,27.77,2.9,5.05,5.15,0.98,0.69,0.75,0.84,2.9,2.9,fast mu live
+Excitation-S4D-Pinn-decay-mu,433.14652609825134,27.77,2.9,5.06,5.15,0.98,0.68,0.75,0.84,2.9,2.9,fast mu live
+Excitation-S4D-Pinn-decay-mu,434.14652848243713,27.77,2.53,4.29,5.15,0.83,0.7,0.75,0.84,2.53,2.53,fast mu live
+Excitation-S4D-Pinn-decay-mu,435.14613103866577,27.77,2.36,3.93,5.15,0.76,0.71,0.75,0.84,2.36,2.36,fast mu live
+Excitation-S4D-Pinn-decay-mu,436.14083218574524,27.77,2.3,3.82,5.15,0.74,0.72,0.75,0.84,2.3,2.3,fast mu live
+Excitation-S4D-Pinn-decay-mu,437.1465084552765,27.77,2.29,3.82,5.15,0.74,0.72,0.75,0.84,2.29,2.29,fast mu live
+Excitation-S4D-Pinn-decay-mu,438.14290833473206,27.77,2.22,3.72,5.15,0.72,0.71,0.75,0.84,2.22,2.22,fast mu live
+Excitation-S4D-Pinn-decay-mu,500.23711585998535,27.77,2.84,4.51,4.51,1.0,0.75,0.75,0.84,2.84,2.84,D only
+Excitation-S4D-Pinn-decay-mu,500.237765789032,27.77,2.84,4.51,4.51,1.0,0.75,0.75,0.84,2.84,2.84,D only
+Excitation-S4D-Pinn-decay-mu,514.0052220821381,27.77,2.69,4.38,4.51,0.97,0.73,0.75,0.84,2.69,2.69,fast mu live
+Excitation-S4D-Pinn-decay-mu,515.0071172714233,27.77,2.85,4.72,4.51,1.05,0.72,0.75,0.84,2.85,2.85,fast mu live
+Excitation-S4D-Pinn-decay-mu,516.0023186206818,27.77,2.74,4.51,4.51,1.0,0.72,0.75,0.84,2.74,2.74,fast mu live
+Excitation-S4D-Pinn-decay-mu,517.0082869529724,27.77,2.75,4.5,4.51,1.0,0.73,0.75,0.84,2.75,2.75,fast mu live
+Excitation-S4D-Pinn-decay-mu,518.0054514408112,27.77,2.74,4.48,4.51,0.99,0.73,0.75,0.84,2.74,2.74,fast mu live
+Excitation-S4D-Pinn-decay-mu,519.0020599365234,27.77,2.73,4.52,4.51,1.0,0.72,0.75,0.84,2.73,2.73,fast mu live
+Excitation-S4D-Pinn-decay-mu,523.0029809474945,27.77,3.12,5.38,4.51,1.19,0.69,0.75,0.84,3.12,3.12,fast mu live
+Excitation-S4D-Pinn-decay-mu,524.0020129680634,27.77,3.04,5.18,4.51,1.15,0.7,0.75,0.84,3.04,3.04,fast mu live
+Excitation-S4D-Pinn-decay-mu,525.001950263977,27.77,3.11,5.41,4.51,1.2,0.68,0.75,0.84,3.11,3.11,fast mu live
+Excitation-S4D-Pinn-decay-mu,526.004930973053,27.77,3.11,5.41,4.51,1.2,0.69,0.75,0.84,3.11,3.11,fast mu live
+Excitation-S4D-Pinn-decay-mu,527.0068745613098,27.77,2.99,5.41,4.51,1.2,0.66,0.75,0.84,2.99,2.99,fast mu live
+Excitation-S4D-Pinn-decay-mu,528.0046339035034,27.77,2.92,5.41,4.51,1.2,0.64,0.75,0.84,2.92,2.92,fast mu live
+Baseline-NN-MSE-decay-mu,0.0029425621032714844,27.77,6.5,nan,nan,nan,nan,nan,nan,nan,4.98,"limits.lateral_accel_max, no tire identification yet"
+Baseline-NN-MSE-decay-mu,62.6409215927124,27.77,6.5,19.62,19.62,1.0,0.75,0.75,0.84,12.34,4.98,D only
+Baseline-NN-MSE-decay-mu,62.64176678657532,27.77,5.23,19.62,19.62,1.0,0.32,0.32,0.84,5.23,4.98,D only

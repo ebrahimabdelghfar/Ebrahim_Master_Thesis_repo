@@ -1,0 +1,14 @@
+signal_key,Signal,N,RMSE,MAE,NRMSE,MaxAE,Bias,Std,R2
+fl_fy,FL Fy,8996,17.136,10.110,0.578,99.219,1.742,17.047,0.982
+fr_fy,FR Fy,8996,17.935,10.491,0.589,126.969,1.213,17.894,0.983
+rl_fy,RL Fy,8996,20.377,11.592,0.701,115.819,3.575,20.061,0.972
+rr_fy,RR Fy,8996,20.915,11.845,0.696,150.612,2.957,20.705,0.973
+front_sum_fy,Front axle Fy sum,8996,34.908,20.538,0.581,216.904,2.955,34.782,0.983
+rear_sum_fy,Rear axle Fy sum,8996,41.177,23.399,0.697,230.617,6.532,40.655,0.973
+total_sum_fy,Vehicle total Fy sum,8996,74.617,42.802,0.626,438.620,9.487,74.011,0.979
+v_y,Lateral velocity v_y,21031,0.013,0.008,0.208,0.197,0.001,0.013,0.998
+omega,Yaw rate omega,21031,0.040,0.023,1.876,0.515,-0.000,0.040,0.915
+v_y_persistence,v_y persistence baseline,21031,0.010,0.006,0.159,0.106,0.000,0.010,0.999
+omega_persistence,omega persistence baseline,21031,0.004,0.003,0.205,0.060,-0.000,0.004,0.999
+front_mu,Front axle peak friction $\mu_f$,8996,0.211,0.183,0.451,0.424,-0.183,0.105,-3.639
+rear_mu,Rear axle peak friction $\mu_r$,8996,0.209,0.182,0.446,0.417,-0.182,0.103,-3.548

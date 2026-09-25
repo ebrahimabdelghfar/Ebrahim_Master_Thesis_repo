@@ -1,0 +1,4 @@
+mpc_path_tracking:
+  ros__parameters:
+    limits:
+      friction_ellipse: false
