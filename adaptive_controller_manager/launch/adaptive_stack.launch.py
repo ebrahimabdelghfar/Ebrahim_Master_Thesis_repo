@@ -21,6 +21,9 @@ def generate_launch_description():
     mpc_config = os.path.join(mpc_share, 'config', 'mpc_path_tracking.yaml')
     benchmark_config = os.path.join(benchmark_share, 'config', 'benchmark_config.yaml')
 
+    mpc_overrides_file_arg = DeclareLaunchArgument(
+        'mpc_overrides_file', default_value=mpc_config,
+        description='Parameter YAML layered over mpc_path_tracking.yaml (benchmark ablations)')
     odom_topic_arg = DeclareLaunchArgument(
         'odom_topic', default_value='/odom',
         description='Odometry topic shared by pure_pursuit, mpc_path_tracking and the manager')
@@ -89,6 +92,7 @@ def generate_launch_description():
             'odom_topic': LaunchConfiguration('odom_topic'),
             'waypoint_topic': LaunchConfiguration('waypoint_topic'),
             'config_file': mpc_config,
+            'overrides_file': LaunchConfiguration('mpc_overrides_file'),
             'drive_topic': 'mpc/drive_cmd',
             'standalone_mode': 'false',
         }.items())
@@ -142,6 +146,7 @@ def generate_launch_description():
         output='screen')
 
     return LaunchDescription([
+        mpc_overrides_file_arg,
         odom_topic_arg,
         waypoint_topic_arg,
         benchmark_update_params_enable_arg,
