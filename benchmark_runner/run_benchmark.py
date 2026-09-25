@@ -263,6 +263,7 @@ class BenchmarkRunner:
             launches['adaptive_stack'] = Launch(
                 'adaptive_stack',
                 f'adaptive_controller_manager adaptive_stack.launch.py '
+                f'{self._mpc_overrides_arg(scenario, log_dir)}'
                 f'enable_controller_benchmark:=true '
                 f'controller_benchmark_plot_output_dir:={control_dir} '
                 f'controller_benchmark_csv_output_path:={control_dir / "raw" / "controller.csv"}',
@@ -353,6 +354,20 @@ class BenchmarkRunner:
             func(*args)
         except Exception as exc:  # noqa: BLE001 - teardown must continue regardless
             log(f'WARNING: {description} failed: {exc}')
+
+    def _mpc_overrides_arg(self, scenario, log_dir):
+        """Launch argument for a scenario's `mpc_overrides`, empty when it has none.
+
+        The file stays in raw/ as the record of what the arm switched off.
+        """
+        overrides = scenario.get('mpc_overrides')
+        if not overrides:
+            return ''
+        path = log_dir / 'mpc_overrides.yaml'
+        with open(path, 'w') as f:
+            yaml.safe_dump({'mpc_path_tracking': {'ros__parameters': overrides}}, f)
+        log(f'  mpc overrides:  {overrides}')
+        return f'mpc_overrides_file:={path} '
 
     def _sysid_env(self, scenario):
         env = dict(os.environ)

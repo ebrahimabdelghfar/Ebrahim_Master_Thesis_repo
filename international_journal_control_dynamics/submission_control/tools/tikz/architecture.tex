@@ -1,0 +1,39 @@
+% System architecture: plant, identifier, supervisor, the two controllers and
+% the two tire-parameter acknowledgements. Rendered standalone by make_figures.sh.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=10mm,
+              minimum width=36mm, inner sep=3pt, fill=white},
+  grp/.style={draw, dashed, rounded corners=3pt, inner sep=6pt},
+  sig/.style={-{Latex[length=2mm]}, semithick},
+  svc/.style={-{Latex[length=2mm]}, semithick, dashed},
+  lab/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}]
+
+\node[box] (plant)  at (0,0)    {CARLA 0.9.16 plant\\PhysX tire, runtime $\mu(t)$};
+\node[box] (bridge) at (0,-2.2) {\bridge{}\\simulator--ROS~2 bridge};
+\node[box] (acm)    at (0,-5.7) {Controller manager\\FSM, arming and box gates,\\handover law};
+\node[box] (sysid)  at (7.4,0)    {On-track identifier\\residual model, rollout,\\Pacejka fit, $D$ from brush fit};
+\node[box] (fast)   at (7.4,-2.2) {Fast friction fit\\$(\hat\mu,\sigma_{\mu})$ at \SI{1}{\hertz}};
+\node[box] (mpc)    at (7.4,-5.7) {LTV-MPC, acados/HPIPM\\grip-shaped reference};
+\node[box] (pp)     at (7.4,-7.9) {Pure pursuit\\bootstrap and fallback};
+
+\draw[sig] ([xshift=-6mm]bridge.north) -- node[lab, left]{$(\delta,v_{\mathrm{cmd}})$} ([xshift=-6mm]plant.south);
+\draw[sig] ([xshift=6mm]plant.south) -- node[lab, right]{state} ([xshift=6mm]bridge.north);
+
+\coordinate (bus) at (4.4,-2.2);
+\draw[semithick] (bridge.east) -- node[lab, above, pos=0.45]{odometry, IMU} (bus);
+\draw[sig] (bus) |- (sysid.west);
+\draw[sig] (bus) -- (fast.west);
+
+\draw[sig] ([xshift=6mm]acm.north) -- node[lab, right, pos=0.8]{odometry} ([xshift=6mm]bridge.south);
+\draw[sig] ([xshift=-6mm]acm.north) -- node[lab, left, pos=0.8]{$/\mathrm{drive}$} ([xshift=-6mm]bridge.south);
+
+\draw[svc] (sysid.east) -- ++(9mm,0) |- node[lab, above, pos=0.88]{\texttt{sysid/update\_params}\\$[B,C,D,E]_{f,r}$, ack~1 (stored)} (1.5,-4.0) -- (1.5,0 |- acm.north);
+\draw[sig] (fast.south) -- node[lab, right, pos=0.3]{\texttt{sysid/friction}\\$(\hat\mu,\sigma_{\mu})$} (mpc.north);
+\draw[svc] ([yshift=2.5mm]acm.east) -- node[lab, above] (ack2) {\texttt{mpc/update\_params}\\ack~2 (applied)} ([yshift=2.5mm]mpc.west);
+\draw[sig] ([yshift=-2.5mm]mpc.west) -- node[lab, below]{MPC command, status} ([yshift=-2.5mm]acm.east);
+\draw[sig] (pp.west) -| node[lab, pos=0.25, below]{PP command, health} (acm.south);
+
+\node[grp, fit=(sysid)(fast), label={[font=\scriptsize]above:identification}] {};
+\node[grp, fit=(acm)(mpc)(pp)(ack2), label={[font=\scriptsize]below:control}] {};
+\end{tikzpicture}

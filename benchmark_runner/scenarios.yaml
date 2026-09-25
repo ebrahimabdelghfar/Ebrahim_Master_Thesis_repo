@@ -9,34 +9,94 @@ nominal_tire_friction: 1.0
 collision_impulse_threshold: 200.0   # N*s of HORIZONTAL impulse, sqrt(x^2 + y^2).
 
 scenarios:
-  - name: ours
-    label: Excitation-S4D-Pinn   # figure legends only; `name` keys the graphs/ directories
-    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
-    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
-    friction_schedule: constant
-    friction_value_const: 1.0
+  # - name: ours
+  #   label: Excitation-S4D-Pinn   # figure legends only; `name` keys the graphs/ directories
+  #   nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+  #   pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+  #   friction_schedule: constant
+  #   friction_value_const: 1.0
 
-  - name: Baseline-NN-MSE
-    label: Baseline-NN-MSE
-    nn_params_yaml: On-Track-SysID/params/nn_params_base_line.yaml
-    pacejka_params_yaml: On-Track-SysID/params/pacejka_params_base_line.yaml
-    friction_schedule: constant
-    friction_value_const: 1.0
+  # - name: Baseline-NN-MSE
+  #   label: Baseline-NN-MSE
+  #   nn_params_yaml: On-Track-SysID/params/nn_params_base_line.yaml
+  #   pacejka_params_yaml: On-Track-SysID/params/pacejka_params_base_line.yaml
+  #   friction_schedule: constant
+  #   friction_value_const: 1.0
 
-  - name: ours-decay-mu
-    label: Excitation-S4D-Pinn-decay-mu   # figure legends only; `name` keys the graphs/ directories
+  # - name: ours-decay-mu
+  #   label: Excitation-S4D-Pinn-decay-mu   # figure legends only; `name` keys the graphs/ directories
+  #   nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+  #   pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+  #   friction_schedule: decay_2pct_s
+  #   friction_value_const: 1.0
+
+  # - name: Baseline-NN-MSE-decay-mu
+  #   label: Baseline-NN-MSE-decay-mu
+  #   nn_params_yaml: On-Track-SysID/params/nn_params_base_line.yaml
+  #   pacejka_params_yaml: On-Track-SysID/params/pacejka_params_base_line.yaml
+  #   friction_schedule: decay_2pct_s
+  #   friction_value_const: 1.0
+
+
+  # Controller ablation on the decaying surface: each arm switches off one term of
+  # the grip budget, with the identification of `ours` held fixed. `mpc_overrides`
+  # is layered over mpc_path_tracking.yaml and saved to graphs/control/<name>/raw/.
+  # Compare with: compare_scenarios.py --only abl-... --out cmp_mpc_ablation_decay_mu
+  - name: abl-full
+    label: MPC-full
     nn_params_yaml: On-Track-SysID/params/nn_params.yaml
     pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
     friction_schedule: decay_2pct_s
     friction_value_const: 1.0
 
-  - name: Baseline-NN-MSE-decay-mu
-    label: Baseline-NN-MSE-decay-mu
-    nn_params_yaml: On-Track-SysID/params/nn_params_base_line.yaml
-    pacejka_params_yaml: On-Track-SysID/params/pacejka_params_base_line.yaml
+  - name: abl-no-fastmu
+    label: MPC-no-fast-mu
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
     friction_schedule: decay_2pct_s
     friction_value_const: 1.0
-    
+    mpc_overrides: {mu_fast: {topic: /sysid/friction_ablated}}
+
+  - name: abl-no-sigma
+    label: MPC-no-sigma
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+    mpc_overrides: {limits: {sigma_tighten_gain: 0.0}}
+
+  - name: abl-no-shape
+    label: MPC-no-shape
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+    mpc_overrides: {limits: {shape_utilization: false}}
+
+  - name: abl-no-axle
+    label: MPC-no-axle
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+    mpc_overrides: {limits: {axle_ceiling: false}}
+
+  - name: abl-no-ellipse
+    label: MPC-no-ellipse
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+    mpc_overrides: {limits: {friction_ellipse: false}}
+
+  - name: abl-no-grip-budget
+    label: MPC-no-grip-budget
+    nn_params_yaml: On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+    mpc_overrides: {limits: {grip_budget: false}}
+
   # - name: test3_enhanced_mu_decay
   #   nn_params_yaml: On-Track-SysID/params/nn_params.yaml
   #   pacejka_params_yaml: On-Track-SysID/params/pacejka_params.yaml

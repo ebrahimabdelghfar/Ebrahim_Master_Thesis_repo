@@ -1,0 +1,27 @@
+% Supervisor finite-state machine of the controller manager, as coded in
+% manager_node.cpp. Rendered standalone by make_figures.sh.
+\begin{tikzpicture}[
+  font=\footnotesize, >={Latex[length=2mm]},
+  st/.style={draw, rounded corners=3pt, minimum width=27mm, minimum height=8mm,
+             align=center, fill=white},
+  tr/.style={->, semithick},
+  lab/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+\node[st] (boot) at (0,0)     {\texttt{BOOTSTRAP\_PP}};
+\node[st] (rpp)  at (0,-2.4)  {\texttt{RUNNING\_PP}};
+\node[st] (s2m)  at (6.8,-2.4){\texttt{SWITCHING\_TO\_MPC}};
+\node[st] (rmpc) at (6.8,-5.2){\texttt{RUNNING\_MPC}};
+\node[st] (s2p)  at (0,-5.2)  {\texttt{SWITCHING\_TO\_PP}};
+\node[st] (halt) at (-4.2,-3.8){\texttt{EMERGENCY\_HALT}};
+
+\draw[tr] (boot) -- node[lab, right]{PP has path and state} (rpp);
+\draw[tr] ([yshift=1.5mm]rpp.east) -- node[lab, above]{gates $G_{1..6}$ hold and\\MPC acks a tire set} ([yshift=1.5mm]s2m.west);
+\draw[tr] ([yshift=-1.5mm]s2m.west) -- node[lab, below]{MPC unhealthy (abort)} ([yshift=-1.5mm]rpp.east);
+\draw[tr] (s2m) -- node[lab, right]{$t-t_{s}\ge\Delta t_{\mathrm{sw}}$,\\MPC healthy} (rmpc);
+\draw[tr] ([yshift=1.5mm]rmpc.west) -- node[lab, above]{MPC unhealthy,\\PP healthy} ([yshift=1.5mm]s2p.east);
+\draw[tr] ([yshift=-1.5mm]s2p.east) -- node[lab, below]{PP unhealthy (abort)} ([yshift=-1.5mm]rmpc.west);
+\draw[tr] (s2p) -- node[lab, left]{$t-t_{s}\ge\Delta t_{\mathrm{sw}}$,\\PP healthy} (rpp);
+\draw[tr] (rpp.west) -| node[lab, pos=0.3, above]{PP unhealthy} (halt.north);
+\draw[tr] (s2p.west) -| node[lab, pos=0.3, below]{window over,\\PP unhealthy} (halt.south);
+\draw[tr] (rmpc.south) -- ++(0,-6mm) -| node[lab, pos=0.25, below]{both unhealthy} ([xshift=-4mm]halt.south);
+\draw[tr] (halt.north) ++(-4mm,0) |- node[lab, pos=0.75, above]{either controller healthy} (boot.west);
+\end{tikzpicture}

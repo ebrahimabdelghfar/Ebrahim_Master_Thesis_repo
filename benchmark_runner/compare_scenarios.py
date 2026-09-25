@@ -22,6 +22,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import grip_budget_log  # noqa: E402
 from run_status import read_failure_reason  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +43,11 @@ FAILURE_COLOR = '#b00020'
 AXLE_FORCE_SIGNALS = ('front_sum_fy', 'rear_sum_fy')
 STATE_SIGNALS = ('v_y', 'omega')
 MU_SIGNALS = ('front_mu', 'rear_mu')
+
+# The bridge's road factor between the configured tire friction and the one the
+# physics step uses; run_benchmark.py logs the same product.
+ROAD_FACTOR = 0.70
+G = 9.81
 
 # Plant reference curves in the Pacejka panels, all black so no scenario color
 # is read as one of them.
@@ -133,6 +139,12 @@ class ScenarioData:
         self.state_series = _read_rows(self.ident_dir / 'vehicle_states_timeseries.csv')
         self.mu_series = _read_rows(self.ident_dir / 'friction_mu_timeseries.csv')
         self.pacejka = _read_rows(self.ident_dir / 'pacejka_identified_vs_nominal.csv')
+        self.mu_commanded = _read_rows(self.ident_dir / 'raw' / 'mu_commanded.csv')
+        stack_log = self.control_dir / 'raw' / 'adaptive_stack.log'
+        self.grip_budget = grip_budget_log.read(stack_log) if stack_log.exists() else []
+        controller_rows = _read_rows(self.control_dir / 'raw' / 'controller.csv')
+        self.smoothness = _mpc_smoothness(controller_rows)
+        self.run_end = max(_floats(controller_rows, 't_run_s'), default=0.0)
 
     def exists(self):
         return bool(self.control_metrics or self.ident_metrics)
@@ -231,6 +243,33 @@ class ScenarioData:
             except (TypeError, ValueError):
                 continue
         return t, gt, est
+
+
+def _mpc_smoothness(rows):
+    """RMS and peak rates of the published steering and speed commands under MPC.
+
+    Only consecutive samples that are both RUNNING_MPC count, so the handover
+    step and pure pursuit's startup transients stay out.
+    """
+    steer, speed = [], []
+    prev = None
+    for row in rows:
+        try:
+            sample = (float(row['t_run_s']), float(row['steering_cmd_rad']),
+                      float(row['speed_cmd_mps']), row['state'])
+        except (TypeError, ValueError, KeyError):
+            prev = None
+            continue
+        if prev and prev[3] == sample[3] == 'RUNNING_MPC' and sample[0] > prev[0]:
+            dt = sample[0] - prev[0]
+            steer.append((sample[1] - prev[1]) / dt)
+            speed.append((sample[2] - prev[2]) / dt)
+        prev = sample
+    if not steer:
+        return {}
+    rms = lambda xs: math.sqrt(sum(x * x for x in xs) / len(xs))  # noqa: E731
+    return {'steer_rate_rms': rms(steer), 'steer_rate_max': max(map(abs, steer)),
+            'speed_cmd_rate_rms': rms(speed), 'speed_cmd_rate_max': max(map(abs, speed))}
 
 
 # ---------------- output helpers ----------------
@@ -483,6 +522,7 @@ def build(scenarios, out_dir):
                     for s in scenarios),
         list(MU_SIGNALS))
     _mu_series(cmp, scenarios)
+    _grip_budget(cmp, scenarios)
 
     # Persistence baseline written by tire_force_benchmark: next state = last
     # measured state. The one-step prediction is evidence of a good tire model
@@ -528,6 +568,11 @@ SUMMARY_COLUMNS = [
     ('emergency_halts', lambda s: s.control('summary', '', 'emergency_halts')),
     ('mpc_solve_time_rms_ms', lambda s: s.control('summary', '', 'mpc_solve_time_rms_ms')),
     ('mpc_solve_time_max_ms', lambda s: s.control('summary', '', 'mpc_solve_time_max_ms')),
+    ('mpc_steer_rate_rms_radps', lambda s: s.smoothness.get('steer_rate_rms')),
+    ('mpc_steer_rate_max_radps', lambda s: s.smoothness.get('steer_rate_max')),
+    ('mpc_speed_cmd_rate_rms_mps2', lambda s: s.smoothness.get('speed_cmd_rate_rms')),
+    ('mpc_speed_cmd_rate_max_mps2', lambda s: s.smoothness.get('speed_cmd_rate_max')),
+    ('reference_recuts', lambda s: len(s.grip_budget)),
     ('front_fy_rmse_N', lambda s: s.ident('front_sum_fy', 'RMSE')),
     ('rear_fy_rmse_N', lambda s: s.ident('rear_sum_fy', 'RMSE')),
     ('front_fy_r2', lambda s: s.ident('front_sum_fy', 'R2')),
@@ -904,6 +949,61 @@ def _mu_series(cmp, scenarios):
     fig.suptitle('Peak friction tracking by scenario')
     cmp.save(fig, 'mu_timeseries_by_scenario',
              ['scenario', 'signal', 'series', 't_s', 'value'], rows)
+
+
+def _grip_budget(cmp, scenarios):
+    """One panel per scenario: the MPC reference's lateral budget against the plant.
+
+    The commanded schedule starts with the adaptive stack, so its clock and
+    `t_run_s` differ by the few seconds the controller benchmark takes to come up.
+    """
+    fig, axes = cmp.plt.subplots(len(scenarios), 1, squeeze=False,
+                                 figsize=(7.0, 2.8 * len(scenarios)))
+    rows = []
+    for ax, s in zip(axes[:, 0], scenarios):
+        plant_t, plant = [], []
+        for row in s.mu_commanded:
+            try:
+                plant_t.append(float(row['t_s']))
+                plant.append(float(row['commanded_tire_friction']) * ROAD_FACTOR * G)
+            except (TypeError, ValueError, KeyError):
+                continue
+        end = s.run_end
+        plant = [a for t, a in zip(plant_t, plant) if t <= end]
+        plant_t = plant_t[:len(plant)]
+        if plant_t:
+            rows.extend([s.name, 'plant_mu_g', t, a] for t, a in zip(plant_t, plant))
+            # The schedule logs changes only, so it goes quiet once it reaches its floor.
+            if end > plant_t[-1]:
+                plant_t, plant = plant_t + [end], plant + [plant[-1]]
+            ax.plot(plant_t, plant, color='black', linewidth=1.0, label='Plant $\\mu g$')
+        for key, label, style, color in (
+                ('grip_ceiling_mps2', 'Grip ceiling', ':', '0.55'),
+                ('lateral_cap_mps2', 'Lateral cap', '-', cmp.color(s.name)),
+                ('reference_peak_mps2', 'Reference peak $v^2|\\kappa|$', '--', '0.25')):
+            t = [r['t_run_s'] for r in s.grip_budget if not math.isnan(r[key])]
+            v = [r[key] for r in s.grip_budget if not math.isnan(r[key])]
+            if t:
+                rows.extend([s.name, key, a, b] for a, b in zip(t, v))
+                # A re-cut holds until the next one, so the last holds to the end of the run.
+                if end > t[-1]:
+                    t, v = t + [end], v + [v[-1]]
+                ax.step(t, v, where='post', linestyle=style, label=label, color=color)
+        ax.set_title(s.name if s.grip_budget else f'{s.name} (no reference re-cuts logged)')
+        ax.set_xlabel('Run time $t_{run}$ [s]')
+        ax.set_ylabel('Lateral acceleration [m/s$^2$]')
+        ax.grid(True, alpha=0.3)
+        if s.grip_budget:
+            ax.legend(fontsize=7, loc='upper right')
+    fig.suptitle('MPC reference grip budget against the plant')
+    cmp.save(fig, 'grip_budget_timeseries_by_scenario',
+             ['scenario', 'series', 't_s', 'value_mps2'], rows)
+    with (cmp.out_dir / 'grip_budget_recuts_by_scenario.csv').open(
+            'w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(('scenario',) + grip_budget_log.COLUMNS)
+        writer.writerows((s.name,) + tuple(r[c] for c in grip_budget_log.COLUMNS)
+                         for s in scenarios for r in s.grip_budget)
 
 
 def _shared_bins(sample_lists, bins=40, tail=0.5):
