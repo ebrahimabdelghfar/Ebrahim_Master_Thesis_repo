@@ -25,22 +25,20 @@
 
 \author*[1,2]{\fnm{Ebrahim} \sur{Abdelghfar}}\email{ebrahimabdelghfar550@gmail.com}
 
-\author[1]{\fnm{Mohamed} \sur{Abdelaziz}}
+\author[1,2]{\fnm{Mohamed} \sur{Abdelaziz}}
 
-\author[1]{\fnm{Sherif} \sur{Said}}
+\author[3]{\fnm{Sherif} \sur{Said}}
 
 \author[1]{\fnm{Mohamed} \sur{Elshalakani}}
 
-% CONFIRM BEFORE SUBMITTING: the manuscript this was ported from declares one
-% affiliation block for all authors and marks the second author with a footnote
-% that it never defines. The split below is the reading that matches the
-% institutions named there. Street and postcode are left for you to fill in;
-% Springer's submission system requires them.
 \affil*[1]{\orgdiv{Faculty of Engineering}, \orgname{Ain Shams University},
 \orgaddress{\city{Cairo}, \country{Egypt}}}
 
 \affil[2]{\orgname{Autotronics Research Lab (ARL)},
 \orgaddress{\city{Cairo}, \country{Egypt}}}
+
+\affil[3]{\orgname{American University of the Middle East},
+\orgaddress{\city{Egaila}, \country{Kuwait}}}
 
 \abstract{A tire model identified while the vehicle drives helps a path-tracking
 controller only if it reaches the controller safely and changes what the
@@ -55,10 +53,13 @@ shapes the reference from the identified peak friction, a binding-axle ceiling
 under braking, a fast friction estimate with uncertainty tightening and a
 friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
 under the moving vehicle, the integrated stack completed three timed laps at
-0.139 m RMS lateral error, and its reference never demanded more than 93\% of
+0.139 m RMS lateral error, with solve times below 3.6 ms against a 50 ms
+control period, and in two runs its reference never demanded more than 98\% of
 the available friction. The same controller fed by a saturated identifier left
-the track in its second lap. Solve times stayed below 3.6 ms against a 50 ms
-control period.}
+the track in its second lap. In a single-run ablation, the vehicle also left
+the track when the grip budget or its uncertainty tightening was removed, each
+time after the reference had come to demand more friction than the plant
+had.}
 
 \keywords{Model predictive control, Path tracking, Supervisory control, Tire
 identification, Friction adaptation, Autonomous racing}
@@ -72,9 +73,6 @@ Race Stack and the work of Dikici \emph{et al.}, released under an open-source
 licence.
 
 \bmhead{Author Contributions}
-% CONFIRM BEFORE SUBMITTING: the statement below is a proposed division of work
-% for the controller paper, carried over from the identification submission. Springer requires a contribution statement, and it is
-% checked against the author list, so edit it to what actually happened.
 Conceptualization: Ebrahim Abdelghfar, Mohamed Abdelaziz, Sherif Said, Mohamed Elshalakani;
 Methodology: Ebrahim Abdelghfar;
 Software and investigation: Ebrahim Abdelghfar;

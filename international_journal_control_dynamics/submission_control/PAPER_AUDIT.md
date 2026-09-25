@@ -100,8 +100,8 @@ an identified grip change reach the constraints of a fixed QP?
 | Claim | Implementation | Evidence | Strength |
 |---|---|---|---|
 | C1: handover conditioned on MPC acceptance of an identified set; six arming gates; speed-blend handover | `manager_node.cpp:220-262, 520-660, 742-813` | Table 6: one clean handover per run, 0 fall-backs; steering jump 8.3e-4 / 8.6e-3 rad | Observed once per arm. The novelty claim rests on a non-exhaustive search that found no direct match. |
-| C2: grip budget mapping identified quantities to reference limits | `grip_limits.hpp`, `mpc_node.cpp:140-460`, `reference_trajectory_handler.cpp:24-148` | Fig. 7 and Table 8 (ours): ρ_ref ≤ 0.93 while D̂ overstated μ by 22–31 %. Comparison arm: ρ_ref 0.96 at departure. | The mechanism is shown. Which terms matter is **not** shown: the ablation has not been run. |
-| C3: decaying-surface evaluation plus reproducible ablation protocol | `benchmark_runner/*`, `grip_budget_log.py`, 7 `abl-*` scenarios | Tables 6–8, Figs 4–7 | Single run per arm. |
+| C2: grip budget mapping identified quantities to reference limits | `grip_limits.hpp`, `mpc_node.cpp:140-460`, `reference_trajectory_handler.cpp:24-148` | Fig. 7 and Table 8 (ours): ρ_ref ≤ 0.93 (0.98 in the repeat) while D̂ overstated μ by 22–31 %. Comparison arm: ρ_ref 0.96 at departure. Table 9 / Fig. 8: departures without the budget (ρ_ref 1.18) and without σ-tightening (ρ_ref 1.006); no departure without χ (ρ_ref 1.08), fast μ, shape or ellipse. | Mechanism shown; term necessity shown for one run per arm only. Shape factor never acted, so its ablation is uninformative. |
+| C3: decaying-surface evaluation plus seven-arm ablation | `benchmark_runner/*`, `grip_budget_log.py`, 7 `abl-*` scenarios | Tables 6–9, Figs 4–8 | Single run per arm; the full budget ran twice. |
 
 **Established, adopted or engineering, and therefore not claimed.**
 - Single-track model, Magic Formula, load transfer and friction ellipse.
@@ -129,22 +129,23 @@ an identified grip change reach the constraints of a fixed QP?
 
 ## D. The paper
 
-`main.tex` → `main.pdf`, 31 pages. `./build.sh` output: 0 errors, 0 overfull boxes, 0
-undefined references or citations, clean `.blg`, blinding check clean. The abstract is 198
+`main.tex` → `main.pdf`, 33 pages. `./build.sh` output: 0 errors, 0 overfull boxes, 0
+undefined references or citations, clean `.blg`, blinding check clean. The abstract is 235
 words.
 
 ## E. Missing data, placeholders and assumptions
 
 **Placeholders.**
-- P1: Table 9, the controller ablation. Every cell is `[TBD]`.
-  - To produce it, run the seven `abl-*` scenarios with CARLA up, then
-    `python3 benchmark_runner/compare_scenarios.py --only abl-full --only abl-no-fastmu ... --out cmp_mpc_ablation_decay_mu`.
-  - The table reads `completed`, `rms_e_y_mpc_m`, `mpc_steer_rate_rms_radps` and the lap
-    times from `comparison_summary.csv`.
-  - It reads max ρ_ref and the minimum lateral cap from `grip_budget_timeseries_by_scenario.csv`
-    and `mu_commanded.csv`, using the method of `tools/paper_numbers.py`.
-  - `run_benchmark.py` runs every scenario in `scenarios.yaml`. Comment out the four
-    existing ones if you want only the ablation.
+- P1 (resolved 2026-09-25): Table 9 is filled from the seven `abl-*` runs.
+  - `tools/paper_numbers.py` derives every cell (`pre_departure` block per arm);
+    `tools/ablation_rho.py` renders Fig. 8 (`Figures/ablation_rho_ref.pdf`).
+  - `graphs/cmp_mpc_ablation_decay_mu/` holds the `compare_scenarios.py` output for the
+    ablation (not used directly by the paper).
+  - Statistics stop at the first MPC sample with |e_y| > 1 m. The run-out (≈110 s of MPC
+    driving on the frozen surface after lap 3, during shutdown) is included, so the
+    no-sigma departure at 502.0 s (7.4 s after its third lap) counts.
+  - Lap times are wall-clock and differed 8–14 s/lap between the two full-budget runs at
+    equal speed, so the table reports mean v_x instead.
 
 **Missing data, where no claim is made.**
 - Repeated runs or seeds for confidence intervals.
@@ -205,15 +206,12 @@ the derivation kept.
 
 ## G. Recommended revisions before submission
 
-1. **Related-manuscript disclosure.**
-   - The shared CARLA runs with the identification submission to the same journal is the
-     largest ethical risk.
-   - Springer's policy asks authors to disclose related work under consideration.
-   - Decide on the commented sentence in `cover_letter.md`. The manuscript itself stays
-     uncited, as chosen.
-2. **Run the ablation (P1)** and replace Table 9. Without it, contribution C2 shows the
-   mechanism but not which terms carry it. Adjust the Discussion's third paragraph to
-   whatever the ablation shows.
+1. **Related-manuscript disclosure: done.** `cover_letter.md` names the identification
+   manuscript and states what the two share and how they differ. The manuscript stays
+   uncited, as chosen.
+2. **Ablation (P1): done.** Table 9, Fig. 8 and the Discussion now report it. Repeating
+   the no-sigma, no-axle and no-grip-budget arms matters most, since those carry the
+   term-necessity claims.
 3. **Repeat each arm at least three times** and report mean ± spread. CARLA and HPIPM are
    not bitwise deterministic.
 4. **Fix two supervisor defects the paper now documents**, or keep them as limitations.
@@ -230,8 +228,8 @@ the derivation kept.
 7. **Stale files.** Delete the identification-only files in this directory (see README)
    before building the upload package. `make_zip.sh` still packages the identification
    submission's file list; update it.
-8. **AI-use disclosure.** Springer Nature requires LLM use in preparing a manuscript to be
-   documented in the Methods (or an equivalent section). You asked that the manuscript not
-   mention it. Check the journal's current policy and decide.
+8. **AI-use disclosure: decided against** by the authors (2026-09-25). Springer Nature
+   asks for LLM use beyond copy editing to be documented in the Methods; the authors carry
+   that policy risk.
 9. **Optional.** Measure the full MPC cycle time (linearisation plus Newton plus QP) and
    report it beside the QP time.

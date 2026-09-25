@@ -15,14 +15,14 @@ We submit the manuscript above for consideration in the *International Journal
 of Dynamics and Control*. The work has not been published before, is not under
 consideration elsewhere, and all four authors have approved this submission.
 
-<!-- DECIDE BEFORE SUBMITTING: a companion manuscript on the identification
-     method is under review at this journal. The manuscript does not cite it.
-     Springer asks authors to disclose related manuscripts under consideration;
-     if you disclose it, add a sentence here naming it and stating that the two
-     papers share the simulation platform and two closed-loop runs but report
-     different contributions (identification there, control integration here).
-     The sentence above ("is not under consideration elsewhere") stays true,
-     because it refers to this manuscript. -->
+A related manuscript by the same authors, “Excitation-Aware On-Track System
+Identification at Full Scale: A Simulation Study”, is under consideration at
+this journal. The two manuscripts share the simulation platform and two
+closed-loop runs, but they report different contributions: that manuscript
+concerns the identification method and its accuracy, while this one concerns
+the supervisory integration of the identified model with the path-tracking
+controller, the grip budget and a controller ablation that appears only here.
+To keep the review double-blind, the present manuscript does not cite it.
 
 Tire models identified while a vehicle drives are now available from on-track
 identification pipelines, and adaptive or learning-based model predictive
@@ -43,9 +43,11 @@ braking load transfer, a fast friction estimate with uncertainty tightening and
 a friction ellipse. On a surface whose effective friction halves under the
 moving vehicle, the integrated stack completed three laps at 0.139 m RMS lateral
 error with solve times below 3.6 ms, while the same controller fed by a
-saturated identifier left the track. The manuscript reports which budget terms
-acted and which did not, states the limitations of a single-run comparison, and
-defines a per-term ablation whose results are not yet included.
+saturated identifier left the track. A seven-arm ablation of the budget terms
+shows that the vehicle also left the track without the grip budget or without
+its uncertainty tightening, while the other terms could be removed on this
+schedule without a departure. The manuscript states the limitations of single
+runs per configuration.
 
 We believe the work fits the journal's scope in model-based control, vehicle
 dynamics and supervisory control of switched systems.

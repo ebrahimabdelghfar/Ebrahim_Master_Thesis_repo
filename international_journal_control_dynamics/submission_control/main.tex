@@ -161,10 +161,13 @@ shapes the reference from the identified peak friction, a binding-axle ceiling
 under braking, a fast friction estimate with uncertainty tightening and a
 friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
 under the moving vehicle, the integrated stack completed three timed laps at
-0.139 m RMS lateral error, and its reference never demanded more than 93\% of
+0.139 m RMS lateral error, with solve times below 3.6 ms against a 50 ms
+control period, and in two runs its reference never demanded more than 98\% of
 the available friction. The same controller fed by a saturated identifier left
-the track in its second lap. Solve times stayed below 3.6 ms against a 50 ms
-control period.}
+the track in its second lap. In a single-run ablation, the vehicle also left
+the track when the grip budget or its uncertainty tightening was removed, each
+time after the reference had come to demand more friction than the plant
+had.}
 
 \keywords{Model predictive control, Path tracking, Supervisory control, Tire
 identification, Friction adaptation, Autonomous racing}
@@ -229,8 +232,8 @@ rate limit on the ceiling, and a friction-ellipse coupling
 (Section~\ref{subsec:budget}).
 \item A full-scale closed-loop evaluation on a decaying-friction surface,
 instrumented so that every term of the grip budget can be reconstructed over
-time, together with a reproducible seven-arm ablation protocol for the budget
-terms (Sections~\ref{sec:method} and~\ref{sec:results}).
+time, together with a seven-arm ablation of the budget terms
+(Sections~\ref{sec:method} and~\ref{sec:results}).
 \end{enumerate}
 Section~\ref{sec:gap} separates, term by term, what is adopted from prior work,
 what is an engineering choice and what is claimed here. The remainder of the
@@ -406,7 +409,7 @@ Critical-speed cap in place of rejection & Improvement & Section~\ref{subsec:adm
 Binding-axle ceiling with load transfer & Improvement & Section~\ref{subsec:budget}\\
 Manager FSM with admission-conditioned handover & Contribution 1 & Sections~\ref{sec:acm}, \ref{subsec:admission}\\
 Grip budget mapping identified quantities to reference limits & Contribution 2 & Section~\ref{subsec:budget}\\
-Decaying-surface evaluation and ablation protocol & Contribution 3 & Sections~\ref{sec:method}, \ref{sec:results}\\
+Decaying-surface evaluation and ablation & Contribution 3 & Sections~\ref{sec:method}, \ref{sec:results}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1123,10 +1126,18 @@ integrated identifier: the full budget; no fast friction; no uncertainty
 tightening ($k_{\sigma}=0$); no shape derating; no binding-axle factor
 ($\chi=1$); no friction ellipse; and no grip budget at all, in which the
 identified tire enters the prediction model but the reference is cut only by
-the operator caps. Each run exports the same metrics and the grip-budget
-reconstruction. These runs had not been made when this manuscript was
-prepared, and their table in Section~\ref{subsec:resablation} is left as a
-marked placeholder.
+the operator caps. Removing the fast friction estimate also removes the
+tightening of Eq.~\eqref{eq:sigma}, which needs the estimate's uncertainty, so
+that arm runs with $r_{\mu}=1$ and $u=u_{s}$. The full-budget arm repeats the
+configuration of the integrated run and gives one measure of the run-to-run
+spread. Each arm was run once, and each run exports the same metrics and the
+grip-budget reconstruction.
+
+After the third timed lap the runner holds the friction schedule at its last
+value, near $\mu=\num{0.35}$, and shuts the stacks down, during which the
+vehicle keeps driving under MPC for about \SI{110}{\second}. We call this
+interval the run-out. Whole-run statistics include it, and a departure during
+the run-out is counted as a departure.
 
 % === 9. RESULTS ==============================================================
 \section{Results}
@@ -1337,33 +1348,125 @@ are not timed separately.
 
 \subsection{Controller ablation}
 \label{subsec:resablation}
-Table~\ref{tab:ablation} is the placeholder for the ablation of
-Section~\ref{subsec:ablation}.
+Table~\ref{tab:ablation} gives the outcome of the seven ablation runs of
+Section~\ref{subsec:ablation}, with the integrated run of the previous
+subsections for reference, and Figure~\ref{fig:ablrho} shows
+$\rho_{\mathrm{ref}}$ over each run. Five arms completed their three timed laps
+and the run-out without leaving the track. The arm without uncertainty
+tightening completed its three timed laps and left the track
+\SI{7.4}{\second} into the run-out, at $t=\SI{502.0}{\second}$, with the
+plant's friction held at \num{0.35}. The arm without a grip budget left the
+track in its third lap, at $t=\SI{385.9}{\second}$, when the plant's friction
+was \num{0.43}, and its run ended on a collision with a horizontal impulse of
+\SI{1335}{\newton\second}. Before these departures every arm tracked at
+\SIrange{0.138}{0.167}{\meter} RMS lateral error, so, as in
+Table~\ref{tab:tracking}, tracking accuracy before a departure did not
+predict it.
 
 \begin{table}[htbp]
-\caption{[PLACEHOLDER: controller ablation on the decaying surface. Not yet
-run; every cell is to be filled from
-\texttt{comparison\_summary.csv} and the grip-budget reconstruction of the
-seven \texttt{abl-*} runs.]}
+\caption{Controller ablation on the decaying surface, one run per arm.
+Statistics cover the MPC phase up to the first sample with
+$|e_{y}|>\SI{1}{\meter}$, or the whole run when there is none;
+$\rho_{\mathrm{ref}}$ is held between re-cuts, and $t_{\rho>1}$ is the time for
+which it exceeded one. The first row is the integrated run of
+Table~\ref{tab:outcome}, whose configuration the full-budget arm repeats.}
 \label{tab:ablation}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccc@{}}
+\begin{tabular}{@{}lccccccccc@{}}
 \toprule
-Arm & Completed & RMS $e_{y}$ [\si{\meter}] & max $\rho_{\mathrm{ref}}$ & min $a_{\mathrm{lat}}$ [\si{\meter\per\second\squared}] & RMS $\dot\delta$ [\si{\radian\per\second}] & last lap [\si{\second}]\\
+Arm & Timed & Left track & $\mu$ at & RMS $e_{y}$ & max & $t_{\rho>1}$ & min $a_{\mathrm{lat}}$ & RMS $\dot\delta$ & mean $v_{x}$\\
+ & laps & at [\si{\second}] & departure & [\si{\meter}] & $\rho_{\mathrm{ref}}$ & [\si{\second}] & [\si{\meter\per\second\squared}] & [\si{\radian\per\second}] & [\si{\meter\per\second}]\\
 \midrule
-Full budget & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No fast friction & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No uncertainty tightening & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No shape derating & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No binding-axle factor & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No friction ellipse & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
-No grip budget & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] & [TBD]\\
+Integrated run & 3 & -- & -- & 0.139 & 0.93 & 0 & 2.22 & 0.037 & 20.50\\
+\midrule
+Full budget & 3 & -- & -- & 0.138 & 0.98 & 0 & 2.01 & 0.040 & 20.24\\
+No fast friction & 3 & -- & -- & 0.146 & 0.98 & 0 & 2.99 & 0.044 & 21.20\\
+No uncertainty tightening & 3 & 502.0 & 0.35 & 0.153 & 1.02 & 11.8 & 2.87 & 0.047 & 21.17\\
+No shape derating & 3 & -- & -- & 0.139 & 0.97 & 0 & 2.52 & 0.044 & 20.78\\
+No binding-axle factor & 3 & -- & -- & 0.154 & 1.08 & 65.7 & 3.42 & 0.050 & 21.50\\
+No friction ellipse & 3 & -- & -- & 0.147 & 0.93 & 0 & 2.49 & 0.045 & 20.98\\
+No grip budget & 2 & 385.9 & 0.43 & 0.167 & 1.18 & 111.1 & 6.50 & 0.053 & 21.70\\
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/ablation_rho_ref.pdf}
+\caption{Reference use of the plant's friction, $\rho_{\mathrm{ref}}$ of
+Eq.~\eqref{eq:rho}, under MPC in the seven ablation runs, up to the first
+sample with $|e_{y}|>\SI{1}{\meter}$ (crosses). The dashed line marks a
+reference that asks for all of the plant's friction. The flat segments after
+$t\approx\SI{490}{\second}$ are the run-out, on a surface held constant.}
+\label{fig:ablrho}
+\end{figure}
+
+The full-budget arm agreed with the integrated run in tracking
+(\SI{0.138}{\meter} against \SI{0.139}{\meter} RMS) and steering rate, but its
+largest $\rho_{\mathrm{ref}}$ was \num{0.98} rather than \num{0.93}, and its fast
+ratio fell to \num{0.63} rather than \num{0.70}. Differences of that size
+between arms are within the run-to-run spread. Lap times are measured on the
+wall clock, and between the two runs of the full configuration they differed
+by \SIrange{8}{14}{\second} per lap while the mean speeds differed by
+\SI{1.3}{\percent}, which indicates that the simulator ran at different rates
+relative to the wall clock. Lap times are therefore not compared across arms.
+
+The tightening mattered because the fast ratio can rise. In every arm with a
+fast estimate, $r_{\mu}$ reached its upper clamp of \num{1.2} at least once,
+which raises the ceiling \SI{20}{\percent} above the admitted set's own value.
+In the full-budget arm the tightening lowered $u$ to \num{0.69} during the
+excursion near $t=\SI{405}{\second}$, and $\rho_{\mathrm{ref}}$ peaked at
+\num{0.98}. Without it, $u$ stayed at $u_{0}=\num{0.75}$ and
+$\rho_{\mathrm{ref}}$ exceeded one during the same excursion, from
+\SIrange{401}{403}{\second}. After the last set was admitted, $r_{\mu}$ rose
+again from \num{0.90} to \num{1.09} within \SI{6}{\second}, the lateral cap
+rose from \num{2.87} to \SI{3.49}{\meter\per\second\squared} against a plant
+$\mu g$ of \SI{3.47}{\meter\per\second\squared}, and the vehicle left the track
+\SI{9.8}{\second} after $\rho_{\mathrm{ref}}$ crossed one, at
+$\rho_{\mathrm{ref}}=\num{1.006}$.
+
+Removing the fast estimate removed both its upward excursions and the
+tightening. That arm stayed on the track, and it re-cut its reference
+\num{13} times, against \numrange{94}{117} times in the other arms with a
+budget, because only an admission changed its budget. Between admissions its
+$\rho_{\mathrm{ref}}$ rose with the plant's decay, to \num{0.98}. On this slow
+decay the fast estimate therefore bought no margin, and its tightening was
+needed only to offset its own upward excursions. The benefit it is designed
+for, a faster response to a step change of friction, was not tested.
+
+Without the binding-axle factor, $\chi=1$ raised the lateral cap by the
+\SI{19}{\percent} of $1/\num{0.84}$. The reference then exceeded the plant's
+friction for \SI{65.7}{\second} in total, including an interval of
+\SI{45}{\second} from $t=\SI{350.5}{\second}$, and reached
+$\rho_{\mathrm{ref}}=\num{1.08}$, and the vehicle stayed on the track.
+$\rho_{\mathrm{ref}}$ is the peak over the whole reference, so a value above
+one means that some corner asks for more than the plant holds, not that the
+vehicle is in that corner, and the plant's friction is the configured value
+times the road factor rather than a measured lateral capacity. The two
+departures occurred at $\rho_{\mathrm{ref}}$ of \num{1.006} and \num{1.18}
+while this arm held \num{1.08}, so no single threshold of
+$\rho_{\mathrm{ref}}$ separates the arms that left the track from those that
+did not.
+
+The shape factor equalled $u_{0}$ at every re-cut of every arm, because every
+identified tire peaked at a smaller slip angle than the startup tire. Its
+ablation therefore changed nothing in the controller, and that arm is a further
+repeat of the full budget, at \SI{0.139}{\meter} RMS and
+$\rho_{\mathrm{ref}}\le\num{0.97}$. Removing the friction ellipse changes only
+the longitudinal limits, and it left the lateral statistics within the same
+spread.
+
+The arm without a grip budget separates the two causes that the comparison run
+left open. Its prediction model carried the identified tires, but its reference
+was cut only by the operator caps and kept its peak demand of
+\SI{4.98}{\meter\per\second\squared} throughout. $\rho_{\mathrm{ref}}$ exceeded
+one from $t=\SI{274.8}{\second}$, and the vehicle left the track at
+$\rho_{\mathrm{ref}}=\num{1.18}$, \SI{142.7}{\second} later than the comparison
+run, which left at $\rho_{\mathrm{ref}}=\num{0.96}$ with a prediction model that
+overstated the tire.
 
 % === 10. DISCUSSION ==========================================================
 \section{Discussion}
@@ -1375,10 +1478,13 @@ than the identifier's accuracy, is what achieved it. After the first set the
 identified peak factor overstated the plant by \SIrange{22}{31}{\percent}, and
 the ceiling as a whole by up to \SI{79}{\percent}. The product $u\chi$, between
 \num{0.54} and \num{0.63} over the run, absorbed that error and left
-$\rho_{\mathrm{ref}}\le\num{0.93}$. In this run the margin was sufficient; it
-would not have been for an identifier biased by more than roughly
-$1/(u\chi)-1\approx\SI{60}{\percent}$, and the design gives no way of detecting
-such a bias from inside the controller.
+$\rho_{\mathrm{ref}}\le\num{0.93}$, and \num{0.98} in the repeat. In these runs
+the margin was sufficient; it would not have been for an identifier biased by
+more than roughly $1/(u\chi)-1\approx\SI{60}{\percent}$, and the design gives
+no way of detecting such a bias from inside the controller. The ablation shows
+that the margin had little to spare. Removing the tightening or the
+binding-axle factor, each of which lowers the lateral cap by at most
+\SI{16}{\percent}, was enough to raise $\rho_{\mathrm{ref}}$ above one.
 
 The comparison run shows the failure that the budget cannot prevent. Its model
 reported a ceiling three times the plant's, and the only reference change it
@@ -1387,23 +1493,34 @@ already below the cap. The reference therefore kept its full demand while the
 plant's friction fell to within \SI{4}{\percent} of it. The two runs tracked
 equally well up to that point, so accuracy in the nominal regime did not
 predict the outcome. What separated them was whether the model's change of
-grip reached the reference. With one run per configuration we cannot tell how
-much of the departure is due to the unchanged reference and how much to the
-prediction model's overstated tire, which changes the steering the MPC
-chooses near the limit; the no-grip-budget ablation arm is defined to
-separate the two.
+grip reached the reference. The no-grip-budget arm separates the two causes
+of the departure. With the identified tires in its prediction model and an
+uncut reference, the vehicle left the track once the reference asked for
+\SI{18}{\percent} more friction than the plant had, \SI{143}{\second} later
+than the comparison run. With one run per arm, this indicates that the uncut
+reference alone leads to a departure on this schedule, and that the
+comparison run's overstated tire, which changes the steering the MPC chooses
+near the limit, brought the departure forward to a point where the reference
+still asked for \SI{4}{\percent} less than the plant held.
 
-Three observations bear on the budget's individual terms. The binding-axle
-factor was constant at \num{0.84} because the identified axles carried the same
-$\hat D$ and the braking limit did not change, so in this configuration it
-acted as a fixed \SI{16}{\percent} derating. The shape factor never acted in
-the integrated run, because the identified tires peaked earlier than the
-startup tire; it acted only on the comparison run's soft, saturated tire. The
-fast friction ratio is referenced to the set it follows, so it can report a
-change of the surface since that set was fitted but cannot correct the set's
-own level error, and late in the run it reached its upper clamp and raised the
-ceiling. None of the three is shown to be necessary by these two runs, which is
-why the per-term ablation is part of the protocol.
+The ablation bears on the budget's individual terms as follows. The
+uncertainty tightening was necessary in this configuration, but only because
+the fast friction ratio can rise. The ratio is referenced to the set it
+follows, so it can report a change of the surface since that set was fitted but
+cannot correct the set's own level error, and in every run with a fast estimate it reached its upper
+clamp at least once and raised the ceiling. The tightening offset those
+excursions, and without it the vehicle left the track. Without the fast
+estimate at all, neither the excursions nor the tightening occurred and the
+vehicle stayed on the track, so on a slow decay the fast channel contributed
+a risk that the tightening then had to remove. The binding-axle factor was constant at
+\num{0.84} because the identified axles carried the same $\hat D$ and the
+braking limit did not change, so it acted as a fixed \SI{16}{\percent}
+derating, and removing it put the reference above the plant's friction for
+over a minute without a departure. The shape factor never acted in any run
+with an admitted identified set, because the identified tires peaked earlier
+than the startup tire; it acted only on the comparison run's soft, saturated
+tire, so its ablation here is uninformative. The friction ellipse bounds only
+the longitudinal limits and did not change the lateral outcome.
 
 Relative to friction-adaptive nonlinear MPC~\cite{berntorp2020trajectory,vaskov2024friction},
 the design trades direct access to the friction limit for a quadratic program
@@ -1436,19 +1553,25 @@ larger than the uncertainty the fast estimate reported.
 \label{sec:limitations}
 
 \begin{enumerate}
-\item One run per configuration was made, with no repetition. CARLA and the
-QP solver are not bitwise deterministic across runs, so no confidence interval
-can be attached to any number in Section~\ref{sec:results}.
+\item One run per configuration was made, apart from the full budget, which
+was run twice. CARLA and the QP solver are not bitwise deterministic across
+runs, so no confidence interval can be attached to any number in
+Section~\ref{sec:results}, and the two runs of the full budget differ by as
+much as several of the ablation arms do.
 \item Only one friction schedule was tested, a slow linear decay. Step changes,
 which the fast estimate is meant to address, and recovering friction, which
 the rate limit of Eq.~\eqref{eq:rate} governs, were not.
-\item The per-term ablation (Table~\ref{tab:ablation}) has not been run, so no
-term of the budget is shown to be necessary or sufficient.
+\item Each ablation arm (Table~\ref{tab:ablation}) was run once, so the
+ablation shows which removals led to a departure in one run, not how often
+they would. Only the departures and the intervals with
+$\rho_{\mathrm{ref}}>1$ exceed the run-to-run spread.
 \item The evaluation is simulation only. CARLA's PhysX tire saturates without a
 descending branch, and simulation fidelity limits the transfer of
 motion-control results to hardware~\cite{simfidelity2026}. $I_{z}$ is assumed.
-\item The shape factor did not act in the integrated run, and the binding-axle
-factor was constant, so their effect in closed loop is not observed.
+\item The shape factor did not act in any run with an identified set, and the
+binding-axle factor was constant, so the shape factor's effect in closed loop is
+not observed and the binding-axle factor was tested only as a fixed
+derating.
 \item The fast friction ratio is referenced to the latest set and cannot
 correct that set's level error.
 \item The manager's box check compares single-precision coefficients with
@@ -1483,9 +1606,13 @@ solves, its reference never used more than \SI{93}{\percent} of the plant's
 friction, and a configuration whose identifier saturated left the track at the
 point where the plant's friction approached the reference's demand. The
 evidence shows that the model's change of grip reaching the reference is what
-kept the vehicle on the track; it does not yet show which budget terms are
-needed, how large the margin must be, or how the design behaves under a sudden
-change of friction. The ablation protocol defined here, repeated runs, step
+kept the vehicle on the track. A single-run ablation found that the vehicle
+left the track without the grip budget and without the uncertainty
+tightening, which on this schedule offsets the fast friction ratio's upward
+excursions, while removing the binding-axle factor put the reference above the
+plant's friction without a departure and the shape factor never acted. The
+evidence does not yet show how large the margin must be, or how the design
+behaves under a sudden change of friction. Repeated runs of the ablation, step
 schedules, and a bias-aware sizing of the margin $u\chi$ are the next steps,
 followed by transfer to a physical vehicle.
 

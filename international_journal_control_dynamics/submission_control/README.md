@@ -28,10 +28,14 @@ figures from `graphs/cmp_ours_vs_baseline_decay_mu/` (suffixed `_decay_mu`) and 
 from `paper_short/figures/`. The grip-budget figure is produced by
 `benchmark_runner/compare_scenarios.py`, which parses each run's `adaptive_stack.log`
 through `benchmark_runner/grip_budget_log.py`.
+`tools/ablation_rho.py` renders the ablation figure (`Figures/ablation_rho_ref.pdf`) from the
+`abl-*` runs, and `tools/paper_numbers.py` derives every Results number, the ablation
+table included.
 
-## Stale files
+## Packaging
 
-This directory started as a copy of `../submission/`. The copied identification-only files
-(`supplementary.*`, the old `.zip`, `skills-lock.json`, `tools/assemble*.py` and the `*_constant_mu.pdf`,
-`pipeline*.pdf`, `frames.pdf`, `bridge_architecture.pdf` and other unused figures in
-`Figures/`) are not used by this manuscript and should be deleted before packaging.
+`make_zip.sh` packs `Figures/`, `main.tex`, `main.bbl`, `references.bib`, `sn-jnl.cls` and
+`sn-nature.bst`, which compile on their own. `build.sh` and `tools/` stay out, because
+`build.sh` names the authors in its blinding check. The title page and the cover letter are
+uploaded separately. The identification-only files copied from `../submission/` were
+deleted on 2026-09-25.

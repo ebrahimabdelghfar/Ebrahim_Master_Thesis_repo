@@ -72,5 +72,20 @@ for arm in ('ours-decay-mu', 'Baseline-NN-MSE-decay-mu', 'abl-full', 'abl-no-fas
     o['mpc_updated'] = log.count('tire params updated via mpc/update_params'); o['mpc_rejected'] = log.count('mpc/update_params REJECTED')
     o['qp_fallbacks'] = log.count('fallback active'); o['vcrit_lines'] = re.findall(r'model check: C_front=(\d+) N/rad C_rear=(\d+) N/rad -> (\w+)[^\n]*?(?:v_crit=([\d.]+))?', log)[:12]
     col = rows(R + f'graphs/control/{arm}/raw/collisions.csv'); o['collisions'] = col[-1] if col else None
+    # Ablation table: MPC samples before the first departure, rho_ref of Eq. (rho) held between re-cuts
+    dep = o['first_ey_gt_1m_mpc']
+    pre = m & (t < (dep if dep else t[-1] + 1))
+    rt = np.array([r['t_run_s'] for r in gb]); rp = np.array([r['reference_peak_mps2'] for r in gb])
+    k = np.searchsorted(rt, t, side='right') - 1
+    rho = np.where(k >= 0, rp[np.maximum(k, 0)] / plant(t), np.nan)
+    okp = pre[1:] & pre[:-1] & (np.diff(t) > 0)
+    rate = (np.diff(sd) / np.where(np.diff(t) > 0, np.diff(t), 1))[okp]
+    o['pre_departure'] = dict(
+        rms_ey=float(np.sqrt(np.mean(ey[pre]**2))), max_rho=float(np.nanmax(rho[pre])),
+        rho_over1_s=float(np.sum(rho[pre] > 1) * o['dt_median']),
+        rho_at_departure=float(rho[np.searchsorted(t, dep)]) if dep else None,
+        min_lateral_cap=min(r['lateral_cap_mps2'] for r in gb),
+        steer_rate_rms=float(np.sqrt(np.mean(rate**2))), vx_mean=float(vx[pre].mean()),
+        third_lap_end_s=float(t[li == 4][0]) if (li := np.array([int(r['lap_idx']) for r in c])).max() >= 4 else None)
 
 print(json.dumps(out, indent=1, default=float))
