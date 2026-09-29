@@ -33,9 +33,10 @@ done
 cp "$REPO/paper_short/figures/raceline.pdf" "$OUT/raceline.pdf"
 
 d="$REPO/graphs/cmp_ours_vs_baseline_decay_mu"
-for fig in control_timeseries_panels_by_scenario tracking_error_by_scenario \
+for fig in control_timeseries_panels_by_scenario \
            mu_timeseries_by_scenario grip_budget_timeseries_by_scenario; do
   cp "$d/$fig.pdf" "$OUT/${fig}_decay_mu.pdf"
 done
 python3 "$HERE/ablation_rho.py"
+python3 "$HERE/lap_figures.py"
 echo "figures in $OUT"

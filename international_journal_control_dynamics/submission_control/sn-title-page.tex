@@ -53,10 +53,11 @@ shapes the reference from the identified peak friction, a binding-axle ceiling
 under braking, a fast friction estimate with uncertainty tightening and a
 friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
 under the moving vehicle, the integrated stack completed three timed laps at
-0.139 m RMS lateral error, with solve times below 3.6 ms against a 50 ms
-control period, and in two runs its reference never demanded more than 98\% of
-the available friction. The same controller fed by a saturated identifier left
-the track in its second lap. In a single-run ablation, the vehicle also left
+0.142 m RMS lateral error, with solve times below 1.8 ms against a 50 ms
+control period, and its reference exceeded the available friction only once,
+by 0.5\% for 1 s. The same controller fed by a saturated identifier left the
+track in its third lap, 110 s after its uncut reference began to exceed the
+plant's friction. In a single-run ablation, the vehicle also left
 the track when the grip budget or its uncertainty tightening was removed, each
 time after the reference had come to demand more friction than the plant
 had.}
@@ -103,6 +104,13 @@ two run as separate ROS~2 overlays communicating only over ROS~2 topics and
 services, and neither links against the other, so no combined-work obligation
 arises between them. The controller manager, the MPC path tracker and the
 benchmarking packages are released with the project repository above.
+
+\item \textbf{Related Manuscript}
+The identification method used in this work is described and evaluated in
+E.~Abdelghfar, M.~Abdelaziz, S.~Said and M.~Elshalakani, ``Excitation-Aware
+On-Track System Identification at Full Scale: A Simulation Study'',
+manuscript under review at the \emph{International Journal of Dynamics and
+Control} (unpublished). The blinded manuscript refers to it anonymously.
 
 \item \textbf{Conflict of Interest}
 The authors declare no competing interests relevant to the content of this

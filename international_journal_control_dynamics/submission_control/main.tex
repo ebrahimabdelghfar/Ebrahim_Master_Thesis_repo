@@ -161,10 +161,11 @@ shapes the reference from the identified peak friction, a binding-axle ceiling
 under braking, a fast friction estimate with uncertainty tightening and a
 friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
 under the moving vehicle, the integrated stack completed three timed laps at
-0.139 m RMS lateral error, with solve times below 3.6 ms against a 50 ms
-control period, and in two runs its reference never demanded more than 98\% of
-the available friction. The same controller fed by a saturated identifier left
-the track in its second lap. In a single-run ablation, the vehicle also left
+0.142 m RMS lateral error, with solve times below 1.8 ms against a 50 ms
+control period, and its reference exceeded the available friction only once,
+by 0.5\% for 1 s. The same controller fed by a saturated identifier left the
+track in its third lap, 110 s after its uncut reference began to exceed the
+plant's friction. In a single-run ablation, the vehicle also left
 the track when the grip budget or its uncertainty tightening was removed, each
 time after the reference had come to demand more friction than the plant
 had.}
@@ -643,7 +644,7 @@ arming conditions, so re-identified models reach the running controller.
 Re-entering MPC after a fall-back requires a stored version the MPC has not yet
 received. The manager therefore cannot oscillate between the two controllers
 faster than the identifier publishes, which acts as a dwell time equal to the
-identification cadence, observed at \SIrange{81}{85}{\second} in
+identification cadence, observed at \SIrange{76}{78}{\second} in
 Section~\ref{sec:results}. In this way the supervisor avoids
 the chattering that hysteresis and dwell-time logics are designed to
 prevent~\cite{hespanha2003hysteresis,liberzon2003switching}; we do not derive a
@@ -870,9 +871,11 @@ time plus the acknowledgement latency. Between cycles the same brush fit runs
 once per second on a trailing \SI{6}{\second} window and publishes
 $(\hat\mu,\sigma_{\mu})$ on \texttt{sysid/friction}, marked invalid when the
 window lacks the tire utilisation or the precision the fit needs. The
-identifier's internal design and its accuracy are outside the scope of this
-paper, which treats it as a source of coefficient sets and friction estimates
-of unknown accuracy, and evaluates what the control side does with them.
+identifier's internal design and its accuracy are described and evaluated in a
+separate manuscript that is under review (unpublished; details withheld for
+double-blind review). The present paper treats the identifier as a source of
+coefficient sets and friction estimates of unknown accuracy, and evaluates what
+the control side does with them.
 
 \subsection{Admission at the MPC}
 \label{subsec:admission}
@@ -1144,17 +1147,34 @@ the run-out is counted as a departure.
 \label{sec:results}
 
 \subsection{Run outcome and supervisor behaviour}
-Table~\ref{tab:outcome} summarises both runs. Each passed through the same
-four states once, with no fall-back and no emergency halt. Pure pursuit drove
+Table~\ref{tab:outcome} summarises both runs, and Figure~\ref{fig:fsmtime}
+shows the manager's state over each run. Each run passed through the same
+four states once, with no fall-back and no emergency halt, and spent
+\SI{1.00}{\second} (integrated run) and \SI{1.02}{\second} (comparison run) in
+\texttt{SWITCHING\_TO\_MPC}. Pure pursuit drove
 the out-lap at its fixed \SI{11}{\meter\per\second} while the identifier
 collected its first buffer, and the handover began when the MPC acknowledged
-the first identified set, \SI{88.8}{\second} into the integrated run and
-\SI{62.7}{\second} into the comparison run. In the comparison run, three later
-sets were rejected by the manager's box check. The integrated run completed its
-three laps. The comparison run left the track in its second lap: $|e_{y}|$
-first exceeded \SI{1}{\meter} at $t=\SI{243.2}{\second}$, when the plant's
-effective friction was \num{0.530}, and the run ended on a collision with a
-horizontal impulse of \SI{415.9}{\newton\second}.
+the first identified set, \SI{79.7}{\second} into the integrated run and
+\SI{65.2}{\second} into the comparison run. In the comparison run, the next five
+sets were rejected by the manager's box check, and a second set was admitted
+at $t=\SI{399.0}{\second}$. The integrated run completed its
+three laps. The comparison run left the track in its third lap: $|e_{y}|$
+first exceeded \SI{1}{\meter} at $t=\SI{384.8}{\second}$, when the plant's
+effective friction was \num{0.431}, and the run ended on a collision with a
+horizontal impulse of \SI{5750}{\newton\second} at $t=\SI{498.6}{\second}$.
+The manager stayed in \texttt{RUNNING\_MPC} for the \SI{113.8}{\second}
+between the departure and the collision, because the MPC kept solving and
+its health test of Section~\ref{sec:acm} does not include the tracking error.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/fsm_timeline_decay_mu.pdf}
+\caption{Active state of the controller manager over each run. Top:
+\oursarm{}; bottom: \basearm{}, where the dotted line marks the first sample
+with $|e_{y}|>\SI{1}{\meter}$ and the dash-dotted line the collision that
+ended the run.}
+\label{fig:fsmtime}
+\end{figure}
 
 \begin{table}[htbp]
 \caption{Run outcome, supervisor timeline and model-admission events. Times are
@@ -1166,15 +1186,15 @@ wall-clock seconds from the start of the run.}
 \toprule
  & \oursarm{} & \basearm{}\\
 \midrule
-Enter \texttt{RUNNING\_PP} & \num{3.90} & \num{3.55}\\
-Begin \texttt{SWITCHING\_TO\_MPC} & \num{88.76} & \num{62.65}\\
-Enter \texttt{RUNNING\_MPC} & \num{89.78} & \num{63.67}\\
+Enter \texttt{RUNNING\_PP} & \num{2.54} & \num{2.82}\\
+Begin \texttt{SWITCHING\_TO\_MPC} & \num{79.66} & \num{65.22}\\
+Enter \texttt{RUNNING\_MPC} & \num{80.66} & \num{66.24}\\
 Fall-backs to PP, emergency halts & 0, 0 & 0, 0\\
-Sets stored / rejected by manager & 6 / 0 & 1 / 3\\
-Sets applied / rejected by MPC & 6 / 0 & 1 / 0\\
-Timed laps completed & 3 & 1\\
-Lap times [\si{\second}] & \num{189.8}, \num{160.9}, \num{169.2} & \num{167.7}\\
-Outcome & completed at \SI{641.0}{\second} & off track at \SI{243.2}{\second}\\
+Sets stored / rejected by manager & 6 / 0 & 2 / 5\\
+Sets applied / rejected by MPC & 6 / 0 & 2 / 0\\
+Timed laps completed & 3 & 2\\
+Lap times [\si{\second}] & \num{176.4}, \num{150.2}, \num{156.0} & \num{164.9}, \num{139.0}\\
+Outcome & completed at \SI{601.8}{\second} & off track at \SI{384.8}{\second}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1182,21 +1202,21 @@ Outcome & completed at \SI{641.0}{\second} & off track at \SI{243.2}{\second}\\
 The handover itself was continuous. The commanded speed ramped from
 \num{11.0} to \SI{27.4}{\meter\per\second} over the \SI{1.0}{\second} window of
 Eq.~\eqref{eq:blend}, and the steering discontinuity at the switch was
-\SI{$8.3\times10^{-4}$}{\radian} (\SI{0.05}{\degree}) in the integrated run and
-\SI{$8.6\times10^{-3}$}{\radian} (\SI{0.49}{\degree}) in the comparison run. Before the handover, the disabled MPC reported three failed solves
-in each run, all in the first seconds at reference speeds of at most
-\SI{1}{\meter\per\second}, where the arming condition $G_{2}$ keeps it from
-driving.
+\SI{$7.6\times10^{-4}$}{\radian} (\SI{0.04}{\degree}) in the integrated run and
+\SI{$8.3\times10^{-4}$}{\radian} (\SI{0.05}{\degree}) in the comparison run. Before the handover, the disabled MPC reported one failed solve
+in the integrated run and two in the comparison run, all in the first seconds
+at reference speeds of at most \SI{1}{\meter\per\second}, where the arming
+condition $G_{2}$ keeps it from driving.
 
 \subsection{Tracking accuracy and control smoothness}
 Figure~\ref{fig:panels} shows the two runs over time and
 Table~\ref{tab:tracking} gives the MPC-phase statistics. Over the whole run the
-integrated stack tracked at \SI{0.139}{\meter} RMS lateral error, with a median
-$|e_{y}|$ of \SI{0.046}{\meter}, a 95th percentile of \SI{0.335}{\meter} and a
-maximum of \SI{0.674}{\meter}, at a mean speed of
-\SI{20.5}{\meter\per\second}. Its RMS lateral error in consecutive
-\SI{100}{\second} windows after the handover was \num{0.163}, \num{0.138},
-\num{0.137}, \num{0.120}, \num{0.149} and \SI{0.098}{\meter}, with no upward
+integrated stack tracked at \SI{0.142}{\meter} RMS lateral error, with a median
+$|e_{y}|$ of \SI{0.049}{\meter}, a 95th percentile of \SI{0.313}{\meter} and a
+maximum of \SI{0.705}{\meter}, at a mean speed of
+\SI{20.8}{\meter\per\second}. Its RMS lateral error in consecutive
+\SI{100}{\second} windows after the handover was \num{0.150}, \num{0.147},
+\num{0.150}, \num{0.141}, \num{0.128} and \SI{0.113}{\meter}, with no upward
 trend while the grip halved.
 
 \begin{figure}[htbp]
@@ -1210,7 +1230,7 @@ with the active supervisor state shaded. Top row: \oursarm{}; bottom row:
 
 \begin{table}[htbp]
 \caption{Tracking and smoothness under MPC. The rows marked
-$t<\SI{243}{\second}$ cover only the interval before the comparison run left
+$t<\SI{385}{\second}$ cover only the interval before the comparison run left
 the track, so both configurations are scored over the same surface history.}
 \label{tab:tracking}
 \centering
@@ -1222,44 +1242,55 @@ the track, so both configurations are scored over the same surface history.}
  & RMS $e_{y}$ & med.\ $|e_{y}|$ & $P_{95}|e_{y}|$ & max $|e_{y}|$ & RMS $e_{\psi}$ & RMS $\dot\delta$ & max $|\dot\delta|$ & mean $v_{x}$\\
  & [\si{\meter}] & [\si{\meter}] & [\si{\meter}] & [\si{\meter}] & [\si{\radian}] & [\si{\radian\per\second}] & [\si{\radian\per\second}] & [\si{\meter\per\second}]\\
 \midrule
-\oursarm{}, whole run & 0.139 & 0.046 & 0.335 & 0.674 & 0.0156 & 0.037 & 0.499 & 20.50\\
-\oursarm{}, $t<\SI{243}{\second}$ & 0.158 & 0.048 & 0.390 & 0.555 & 0.0175 & 0.038 & 0.447 & 20.85\\
-\basearm{}, $t<\SI{243}{\second}$ & 0.150 & 0.062 & 0.323 & 0.785 & 0.0229 & 0.060 & 0.898 & 21.91\\
-\basearm{}, whole run & 23.71 & 0.194 & 38.38 & 38.39 & 1.007 & 0.124 & 2.551 & 13.47\\
+\oursarm{}, whole run & 0.142 & 0.049 & 0.313 & 0.705 & 0.0163 & 0.042 & 0.786 & 20.83\\
+\oursarm{}, $t<\SI{385}{\second}$ & 0.148 & 0.046 & 0.346 & 0.705 & 0.0166 & 0.043 & 0.786 & 21.06\\
+\basearm{}, $t<\SI{385}{\second}$ & 0.153 & 0.044 & 0.358 & 0.993 & 0.0235 & 0.053 & 0.755 & 22.08\\
+\basearm{}, whole run & 5.10 & 0.088 & 9.70 & 26.80 & 0.430 & 0.258 & 2.857 & 16.50\\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 Before the departure the two configurations tracked with the same accuracy:
-\SI{0.158}{\meter} against \SI{0.150}{\meter} RMS, the comparison run being
-\SI{1.1}{\meter\per\second} faster on average. The integrated run commanded a
-smoother steering signal, \SI{0.038}{\radian\per\second} RMS steering rate
-against \SI{0.060}{\radian\per\second}, and a lower heading error. The two
-runs diverge at the departure at $t=\SI{243}{\second}$, after which
-\SI{39}{\percent} of the comparison run's MPC samples lie more than a metre off
-the path. Figure~\ref{fig:box} shows the same errors as distributions per active
-controller. The pure-pursuit phases differ from the MPC phases in speed
-(\SI{10.8}{\meter\per\second} against \SI{20.5}{\meter\per\second} on average)
-and include the \SI{2.6}{\meter} placement offset at the start of each run, so
-the two controllers' errors are not a like-for-like comparison.
+\SI{0.148}{\meter} against \SI{0.153}{\meter} RMS, the comparison run being
+\SI{1.0}{\meter\per\second} faster on average. The integrated run commanded a
+smoother steering signal, \SI{0.043}{\radian\per\second} RMS steering rate
+against \SI{0.053}{\radian\per\second}, and a lower heading error. The two
+runs diverge at the departure at $t=\SI{385}{\second}$, after which
+\SI{99}{\percent} of the comparison run's MPC samples lie more than a metre off
+the path.
+
+Figure~\ref{fig:laps} shows the path driven in each lap, coloured by the
+manager's state. Both handovers fell in the first lap, on straights where the
+raceline curvature stayed below \SI{$8\times10^{-4}$}{\per\meter} over the
+switching window, well inside the limit $\kappa_{\mathrm{sw}}$ of $G_{5}$; the
+comparison run's began \SI{14}{\second} earlier. In the integrated run the RMS
+lateral error under MPC was
+\num{0.147}, \num{0.148} and \SI{0.142}{\meter} in the three laps and
+\SI{0.129}{\meter} in the run-out, where the largest $|e_{y}|$ was
+\SI{0.437}{\meter}. The comparison run left the path where the sweeping bend
+at the top of the circuit joins the straight. Within \SI{5}{\second} of the
+departure the vehicle was \SI{26.8}{\meter} from the path. It came to rest
+\SI{9.7}{\meter} from the path at $t=\SI{395.8}{\second}$ and stood there
+until the collision ended the run.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.75\textwidth]{Figures/tracking_error_by_scenario_decay_mu.pdf}
-\caption{Distribution of $|e_{y}|$ by active controller on a symmetric-log axis
-(linear below \SI{0.01}{\meter}).}
-\label{fig:box}
+\includegraphics[width=\textwidth]{Figures/laps_track_decay_mu.pdf}
+\caption{Driven path per lap against the raceline, coloured by the active
+state of the controller manager. Top: \oursarm{}, three timed laps and the
+run-out; bottom: \basearm{}, whose third lap ends at the collision.}
+\label{fig:laps}
 \end{figure}
 
 \subsection{From identification to reference}
 Table~\ref{tab:sets} lists the six sets the integrated run admitted, with the
 peak factor each set carried and the plant friction at the moment of
-admission. Accepted sets arrived every \SIrange{81}{85}{\second} of wall time.
+admission. Accepted sets arrived every \SIrange{76}{78}{\second} of wall time.
 All six were understeering ($l_{f}C_{\alpha,f}<l_{r}C_{\alpha,r}$), so the
 critical-speed cap of Eq.~\eqref{eq:vcrit} never bound. The identified peak
-factor fell monotonically from \num{1.006} to \num{0.460} while the plant fell
-from \num{0.638} to \num{0.350}; after the first set it stayed
-\SIrange{22}{31}{\percent} above the plant friction at the moment of
+factor fell monotonically from \num{1.006} to \num{0.514} while the plant fell
+from \num{0.644} to \num{0.375}; after the first set it stayed
+\SIrange{26}{37}{\percent} above the plant friction at the moment of
 admission. Figure~\ref{fig:mu} shows the same series on the identifier's
 simulation clock.
 
@@ -1274,12 +1305,12 @@ effective friction when the MPC applied the set.}
 \toprule
 Set & $t$ [\si{\second}] & $\hat D$ & $\mu$ & $\hat D/\mu$ & $C_{\alpha,f}$ / $C_{\alpha,r}$ [\si{\kilo\newton\per\radian}]\\
 \midrule
-1 & 88.7 & 1.006 & 0.638 & 1.58 & 16.7 / 16.4\\
-2 & 171.2 & 0.705 & 0.580 & 1.22 & 15.5 / 15.7\\
-3 & 255.7 & 0.680 & 0.521 & 1.31 & 15.4 / 15.3\\
-4 & 337.8 & 0.609 & 0.464 & 1.31 & 15.0 / 15.2\\
-5 & 419.3 & 0.525 & 0.406 & 1.29 & 14.5 / 14.8\\
-6 & 500.2 & 0.460 & 0.350 & 1.31 & 13.8 / 13.6\\
+1 & 79.6 & 1.006 & 0.644 & 1.56 & 15.3 / 14.8\\
+2 & 157.1 & 0.753 & 0.590 & 1.28 & 15.8 / 15.9\\
+3 & 234.2 & 0.708 & 0.536 & 1.32 & 15.5 / 15.7\\
+4 & 312.0 & 0.608 & 0.482 & 1.26 & 15.4 / 15.4\\
+5 & 388.2 & 0.585 & 0.428 & 1.37 & 14.8 / 15.1\\
+6 & 464.3 & 0.514 & 0.375 & 1.37 & 14.0 / 14.3\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1294,21 +1325,24 @@ the identifier's simulation clock, per axle. Top: \oursarm{}; bottom:
 \end{figure}
 
 Figure~\ref{fig:budget} shows what the MPC made of these inputs. Across the
-\num{105} re-cuts that followed the first admission, the grip ceiling $a_{c}$
-ranged from \num{0.87} to \num{1.79} times the plant's $\mu g$. The
+\num{114} re-cuts that followed the first admission, the grip ceiling $a_{c}$
+ranged from \num{1.07} to \num{1.68} times the plant's $\mu g$. The
 binding-axle factor $\chi$ was \num{0.84} at every re-cut, and the
 uncertainty-tightened utilisation $u$ ranged from \num{0.64} to \num{0.75}. The
-fast estimate was live at \num{93} of the re-cuts, and its ratio $r_{\mu}$
-ranged over \numrange{0.70}{1.20}, reaching the upper clamp near the end of the
-run. The shape factor $u_{s}$ equalled $u_{0}=\num{0.75}$ at every re-cut,
+fast estimate was live at \num{102} of the re-cuts, and its ratio $r_{\mu}$
+ranged over \numrange{0.67}{1.20}, reaching the upper clamp near
+$t=\SI{172}{\second}$ and again from $t=\SI{397}{\second}$. The shape factor
+$u_{s}$ equalled $u_{0}=\num{0.75}$ at every re-cut,
 because every identified tire peaked at a smaller slip angle than the startup
 tire, which makes the minimum in Eq.~\eqref{eq:shape} equal to one. The
-reference peak demand fell from \num{4.98} to \SI{2.92}{\meter\per\second\squared},
-and the largest value of $\rho_{\mathrm{ref}}$ over the run was \num{0.93}, at
-$t=\SI{263.5}{\second}$. The lateral cap itself exceeded the plant's $\mu g$ by
-up to \SI{6}{\percent} early in the run, at $t=\SI{107.6}{\second}$, while the
-raceline's own demand was still below the cap and \SI{19}{\percent} below the
-plant.
+reference peak demand fell from \num{4.98} to \SI{2.92}{\meter\per\second\squared}.
+The lateral cap stayed below the plant's $\mu g$ at every re-cut but one: at
+$t=\SI{402.0}{\second}$, with $r_{\mu}$ on its upper clamp and $u=\num{0.71}$,
+the cap rose to \SI{4.12}{\meter\per\second\squared}, \num{1.003} times the
+plant, and bound the reference. With the plant still decaying,
+$\rho_{\mathrm{ref}}$ stayed above one until the next re-cut at
+$t=\SI{403.0}{\second}$ and peaked at \num{1.005}, the largest value of the
+run; the vehicle stayed on the path.
 
 \begin{figure}[htbp]
 \centering
@@ -1321,28 +1355,34 @@ few seconds of each other.}
 \label{fig:budget}
 \end{figure}
 
-In the comparison run the single admitted set carried $D=2.0$ on both axles, a
-ceiling of \SI{19.62}{\meter\per\second\squared}, \num{3.05} times the plant
+In the comparison run the first admitted set carried $D=2.0$ on both axles, a
+ceiling of \SI{19.62}{\meter\per\second\squared}, \num{3.06} times the plant
 at admission. Its tire was soft enough for the shape factor to act, lowering
-$u_{s}$ from \num{0.75} to \num{0.32}, and the lateral cap fell to
-\SI{5.23}{\meter\per\second\squared}. That cap still lay above the raceline's
-peak of \SI{4.98}{\meter\per\second\squared}, so no waypoint was slowed, and
-because the three later sets were rejected the reference never changed again.
-At the departure the reference was asking for $\rho_{\mathrm{ref}}=\num{0.96}$
-of the plant's friction. The three rejections came from the manager's box
+$u_{s}$ from \num{0.75} to \num{0.47}, but $\chi u a_{c}$ still exceeded the
+operator cap, so the lateral cap stayed at
+\SI{6.5}{\meter\per\second\squared}. The next five sets were rejected, and the
+reference kept the raceline's peak of \SI{4.98}{\meter\per\second\squared}.
+$\rho_{\mathrm{ref}}$ exceeded one from $t=\SI{274.8}{\second}$, and at the
+departure the reference was asking for $\rho_{\mathrm{ref}}=\num{1.18}$
+of the plant's friction. The second admitted set, at $t=\SI{399.0}{\second}$,
+again carried $D=2.0$, \num{4.68} times the plant; it lowered $u_{s}$ to
+\num{0.33} and the lateral cap to \SI{5.47}{\meter\per\second\squared}, still
+above the raceline's peak, so no waypoint was slowed at any point of the run.
+The five rejections came from the manager's box
 check: each set carried $C_{f}$ on the identifier's own upper bound of
 \num{2.2}, and the single-precision value sent over the service exceeds the
 double-precision bound by $4.8\times10^{-8}$.
 
 \subsection{Computational cost}
-Under MPC the integrated run's QP assembly and solve took \SI{0.395}{\milli\second}
-on average, with median \SI{0.364}{\milli\second}, 95th and 99th percentiles of
-\num{0.636} and \SI{0.799}{\milli\second} and a maximum of
-\SI{3.589}{\milli\second} over \num{27560} samples, against the
+Under MPC the integrated run's QP assembly and solve took \SI{0.367}{\milli\second}
+on average, with median \SI{0.338}{\milli\second}, 95th and 99th percentiles of
+\num{0.595} and \SI{0.742}{\milli\second} and a maximum of
+\SI{1.758}{\milli\second} over \num{26059} samples, against the
 \SI{50}{\milli\second} control period. The comparison run averaged
-\SI{0.646}{\milli\second}, with a maximum of \SI{3.010}{\milli\second}; its
+\SI{0.502}{\milli\second}, with a maximum of \SI{2.327}{\milli\second}; its
 larger mean comes from the interval after the departure, when the vehicle was
-far from the path. The measurement excludes the finite-difference
+far from the path. Its mean was \SI{0.382}{\milli\second} before the departure
+and \SI{0.839}{\milli\second} after it. The measurement excludes the finite-difference
 linearisation and the steady-state solves of Section~\ref{subsec:ltv}, which
 are not timed separately.
 
@@ -1380,7 +1420,7 @@ Table~\ref{tab:outcome}, whose configuration the full-budget arm repeats.}
 Arm & Timed & Left track & $\mu$ at & RMS $e_{y}$ & max & $t_{\rho>1}$ & min $a_{\mathrm{lat}}$ & RMS $\dot\delta$ & mean $v_{x}$\\
  & laps & at [\si{\second}] & departure & [\si{\meter}] & $\rho_{\mathrm{ref}}$ & [\si{\second}] & [\si{\meter\per\second\squared}] & [\si{\radian\per\second}] & [\si{\meter\per\second}]\\
 \midrule
-Integrated run & 3 & -- & -- & 0.139 & 0.93 & 0 & 2.22 & 0.037 & 20.50\\
+Integrated run & 3 & -- & -- & 0.142 & 1.005 & 1.0 & 2.58 & 0.042 & 20.83\\
 \midrule
 Full budget & 3 & -- & -- & 0.138 & 0.98 & 0 & 2.01 & 0.040 & 20.24\\
 No fast friction & 3 & -- & -- & 0.146 & 0.98 & 0 & 2.99 & 0.044 & 21.20\\
@@ -1405,21 +1445,22 @@ $t\approx\SI{490}{\second}$ are the run-out, on a surface held constant.}
 \end{figure}
 
 The full-budget arm agreed with the integrated run in tracking
-(\SI{0.138}{\meter} against \SI{0.139}{\meter} RMS) and steering rate, but its
-largest $\rho_{\mathrm{ref}}$ was \num{0.98} rather than \num{0.93}, and its fast
-ratio fell to \num{0.63} rather than \num{0.70}. Differences of that size
+(\SI{0.138}{\meter} against \SI{0.142}{\meter} RMS) and steering rate, but its
+largest $\rho_{\mathrm{ref}}$ was \num{0.98} rather than \num{1.005}, and its fast
+ratio fell to \num{0.63} rather than \num{0.67}. Differences of that size
 between arms are within the run-to-run spread. Lap times are measured on the
-wall clock, and between the two runs of the full configuration they differed
-by \SIrange{8}{14}{\second} per lap while the mean speeds differed by
-\SI{1.3}{\percent}, which indicates that the simulator ran at different rates
-relative to the wall clock. Lap times are therefore not compared across arms.
+wall clock, whose rate relative to the simulation was not controlled, and
+between the two runs of the full configuration they differed by
+\SIrange{0.7}{2.6}{\second} per lap. Lap times are therefore not compared
+across arms.
 
 The tightening mattered because the fast ratio can rise. In every arm with a
 fast estimate, $r_{\mu}$ reached its upper clamp of \num{1.2} at least once,
 which raises the ceiling \SI{20}{\percent} above the admitted set's own value.
 In the full-budget arm the tightening lowered $u$ to \num{0.69} during the
 excursion near $t=\SI{405}{\second}$, and $\rho_{\mathrm{ref}}$ peaked at
-\num{0.98}. Without it, $u$ stayed at $u_{0}=\num{0.75}$ and
+\num{0.98}; in the integrated run the same excursion, at $u=\num{0.71}$, took
+it to \num{1.005} for \SI{1.0}{\second}. Without it, $u$ stayed at $u_{0}=\num{0.75}$ and
 $\rho_{\mathrm{ref}}$ exceeded one during the same excursion, from
 \SIrange{401}{403}{\second}. After the last set was admitted, $r_{\mu}$ rose
 again from \num{0.90} to \num{1.09} within \SI{6}{\second}, the lateral cap
@@ -1447,7 +1488,7 @@ one means that some corner asks for more than the plant holds, not that the
 vehicle is in that corner, and the plant's friction is the configured value
 times the road factor rather than a measured lateral capacity. The two
 departures occurred at $\rho_{\mathrm{ref}}$ of \num{1.006} and \num{1.18}
-while this arm held \num{1.08}, so no single threshold of
+while this arm held \num{1.08} and the integrated run \num{1.005}, so no single threshold of
 $\rho_{\mathrm{ref}}$ separates the arms that left the track from those that
 did not.
 
@@ -1464,44 +1505,49 @@ left open. Its prediction model carried the identified tires, but its reference
 was cut only by the operator caps and kept its peak demand of
 \SI{4.98}{\meter\per\second\squared} throughout. $\rho_{\mathrm{ref}}$ exceeded
 one from $t=\SI{274.8}{\second}$, and the vehicle left the track at
-$\rho_{\mathrm{ref}}=\num{1.18}$, \SI{142.7}{\second} later than the comparison
-run, which left at $\rho_{\mathrm{ref}}=\num{0.96}$ with a prediction model that
-overstated the tire.
+$t=\SI{385.9}{\second}$ and $\rho_{\mathrm{ref}}=\num{1.18}$. The comparison
+run, whose reference was never cut either but whose prediction model
+overstated the tire, left \SI{1.1}{\second} earlier, at the same
+$\rho_{\mathrm{ref}}$ and at the same plant friction of \num{0.43}, at a
+different point of the lap.
 
 % === 10. DISCUSSION ==========================================================
 \section{Discussion}
 \label{sec:discussion}
 
-The integrated run stayed on the track because its reference was cut below
-the plant's friction at every point of the run. The budget's margin achieved
-this despite the identifier's error. After the first set the
-identified peak factor overstated the plant by \SIrange{22}{31}{\percent}, and
-the ceiling as a whole by up to \SI{79}{\percent}. The product $u\chi$, between
+The integrated run stayed on the track because its reference was cut to the
+plant's friction or below it throughout the run, apart from one interval of
+\SI{1.0}{\second} in which it asked for \SI{0.5}{\percent} more. The budget's
+margin achieved this despite the identifier's error. After the first set the
+identified peak factor overstated the plant by \SIrange{26}{37}{\percent}, and
+the ceiling as a whole by up to \SI{68}{\percent}. The product $u\chi$, between
 \num{0.54} and \num{0.63} over the run, absorbed that error and left
-$\rho_{\mathrm{ref}}\le\num{0.93}$, and \num{0.98} in the repeat. In these runs
-the margin was sufficient; it would not have been for an identifier biased by
+$\rho_{\mathrm{ref}}\le\num{1.005}$, and \num{0.98} in the repeat. In these runs
+the margin was just sufficient; it would not have been for an identifier biased by
 more than roughly $1/(u\chi)-1\approx\SI{60}{\percent}$, and the design gives
-no way of detecting such a bias from inside the controller. The ablation shows
-that the margin had little to spare. Removing the tightening or the
-binding-axle factor, each of which lowers the lateral cap by at most
-\SI{16}{\percent}, was enough to raise $\rho_{\mathrm{ref}}$ above one.
+no way of detecting such a bias from inside the controller. The integrated
+run and the ablation show that the margin had little to spare. The fast
+ratio's excursion to its upper clamp brought the integrated run's reference to
+the plant's friction, and removing the tightening or the binding-axle factor,
+each of which lowers the lateral cap by at most \SI{16}{\percent}, held
+$\rho_{\mathrm{ref}}$ above one for \SIrange{11.8}{65.7}{\second}.
 
 The comparison run shows the failure that the budget cannot prevent. Its model
 reported a ceiling three times the plant's, and the only reference change it
-caused came from the shape factor, which was not enough to slow a raceline
-already below the cap. The reference therefore kept its full demand while the
-plant's friction fell to within \SI{4}{\percent} of it. The two runs tracked
-equally well up to that point, so accuracy in the nominal regime did not
-predict the outcome; the runs differed in whether the model's change of
-grip reached the reference. The no-grip-budget arm separates the two causes
-of the departure. With the identified tires in its prediction model and an
-uncut reference, the vehicle left the track once the reference asked for
-\SI{18}{\percent} more friction than the plant had, \SI{143}{\second} later
-than the comparison run. With one run per arm, this indicates that the uncut
-reference alone leads to a departure on this schedule, and that the
-comparison run's overstated tire, which changes the steering the MPC chooses
-near the limit, brought the departure forward to a point where the reference
-still asked for \SI{4}{\percent} less than the plant held.
+caused came from the shape factor, which was not enough to bring the lateral
+cap below a raceline that lay under it. The reference therefore kept its full
+demand while the plant's friction fell below it, and the vehicle left the
+track once the reference asked for \SI{18}{\percent} more friction than the
+plant had. The two runs tracked equally well up to that point, so accuracy in
+the nominal regime did not predict the outcome; the runs differed in whether
+the model's change of grip reached the reference. The no-grip-budget arm
+separates the two causes of the departure. With the identified tires in its
+prediction model and an uncut reference, it left the track \SI{1.1}{\second}
+after the comparison run, at the same $\rho_{\mathrm{ref}}$ and plant friction.
+With one run per arm, this indicates that the uncut reference alone accounts
+for the departure on this schedule, and that the comparison run's overstated
+tire in the prediction model did not measurably change when the vehicle left
+the track.
 
 Among the budget's individual terms, the
 uncertainty tightening was necessary in this configuration, but only because
@@ -1524,8 +1570,8 @@ the longitudinal limits and did not change the lateral outcome.
 
 Relative to friction-adaptive nonlinear MPC~\cite{berntorp2020trajectory,vaskov2024friction},
 the design trades direct access to the friction limit for a quadratic program
-whose cost does not change with the model, here below \SI{4}{\milli\second} in
-every sample. Those methods put the friction estimate into the prediction and
+whose cost does not change with the model, here below \SI{2.4}{\milli\second} in
+every sample of both runs. Those methods put the friction estimate into the prediction and
 the constraints; this one puts it into the reference, which makes it closer to
 a reference governor~\cite{garone2017reference}. That placement is cheaper and
 lets any tracking controller be used, but it leaves the vehicle's actual
@@ -1563,7 +1609,7 @@ which the fast estimate is meant to address, and recovering friction, which
 the rate limit of Eq.~\eqref{eq:rate} governs, were not.
 \item Each ablation arm (Table~\ref{tab:ablation}) was run once, so the
 ablation shows which removals led to a departure in one run, not how often
-they would. Only the departures and the intervals with
+they would. Only the departures and the intervals of more than a second with
 $\rho_{\mathrm{ref}}>1$ exceed the run-to-run spread.
 \item The evaluation is simulation only. CARLA's PhysX tire saturates without a
 descending branch, and simulation fidelity limits the transfer of
@@ -1578,11 +1624,15 @@ correct that set's level error.
 double-precision bounds, which rejects a coefficient exactly on its upper bound.
 A retry-period parameter declared in the manager is not used, so a rejected
 forward is resent on every tick; no MPC rejection occurred in these runs.
+\item The MPC's health test checks only the freshness and success of its
+solves, so the manager kept the MPC in control for \SI{113.8}{\second} after
+the comparison run had left the track. A fall-back or halt on a tracking-error
+limit was not implemented.
 \item Arming condition $G_{6}$ tests the signed trend of $e_{y}$, which a
 lateral error growing in the negative direction also satisfies.
 \item The reported solve time excludes linearisation and steady-state solves;
 the total controller latency per cycle was not measured.
-\item The identifier published a set every \SIrange{81}{85}{\second} of wall
+\item The identifier published a set every \SIrange{76}{78}{\second} of wall
 time, several times its configured \SI{30}{\second} interval, which adds a
 transport lag the budget has to cover.
 \item No stability or recursive-feasibility result is given for the switched,
@@ -1601,10 +1651,11 @@ admitted an identified set, and continues to feed it re-identified sets while
 it drives. The MPC keeps a fixed quadratic program and expresses the identified
 grip through a budget that cuts the reference's speed, lateral and
 longitudinal limits. In the reported run the integrated stack completed three
-laps at \SI{0.139}{\meter} RMS lateral error with sub-\SI{4}{\milli\second}
-solves, its reference never used more than \SI{93}{\percent} of the plant's
-friction, and a configuration whose identifier saturated left the track at the
-point where the plant's friction approached the reference's demand. The
+laps at \SI{0.142}{\meter} RMS lateral error with sub-\SI{2}{\milli\second}
+solves, its reference asked for more than the plant's friction only once, by
+\SI{0.5}{\percent} for \SI{1}{\second}, and a configuration whose identifier
+saturated left the track after the plant's friction had fallen below the
+reference's demand, at the same time and plant friction as a run without the grip budget. The
 evidence shows that the vehicle stayed on the track because the model's change
 of grip reached the reference. A single-run ablation found that the vehicle
 left the track without the grip budget and without the uncertainty

@@ -41,8 +41,8 @@ through a budget that cuts the reference's speed, lateral and longitudinal
 limits, combining the identified peak friction, a binding-axle ceiling under
 braking load transfer, a fast friction estimate with uncertainty tightening and
 a friction ellipse. On a surface whose effective friction halves under the
-moving vehicle, the integrated stack completed three laps at 0.139 m RMS lateral
-error with solve times below 3.6 ms, while the same controller fed by a
+moving vehicle, the integrated stack completed three laps at 0.142 m RMS lateral
+error with solve times below 1.8 ms, while the same controller fed by a
 saturated identifier left the track. A seven-arm ablation of the budget terms
 shows that the vehicle also left the track without the grip budget or without
 its uncertainty tightening, while the other terms could be removed on this
