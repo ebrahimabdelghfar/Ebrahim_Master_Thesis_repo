@@ -1,0 +1,44 @@
+% --- units -------------------------------------------------------------------
+% Minimal siunitx replacement, implementing exactly the macros this manuscript
+% uses; siunitx ships in texlive-science, which cannot be assumed present.
+% All macros are robust because a table caption is a moving argument.
+\makeatletter
+\newif\ifsiu@prev
+\DeclareRobustCommand{\siu@sep}{\ifsiu@prev\,\fi}
+\DeclareRobustCommand{\siu@unit}[1]{\siu@sep\text{#1}\siu@prevtrue}
+\DeclareRobustCommand{\siu@pre}[1]{\siu@sep\text{#1}\siu@prevfalse}
+\DeclareRobustCommand{\siu@div}[1]{\text{#1}\siu@prevfalse}
+\DeclareRobustCommand{\meter}{m}
+\DeclareRobustCommand{\second}{s}
+\DeclareRobustCommand{\gram}{g}
+\DeclareRobustCommand{\newton}{N}
+\DeclareRobustCommand{\radian}{rad}
+\DeclareRobustCommand{\hertz}{Hz}
+\DeclareRobustCommand{\percent}{\%}
+\DeclareRobustCommand{\g}{\textit{g}}
+\DeclareRobustCommand{\kilo}{k}
+\DeclareRobustCommand{\milli}{m}
+\DeclareRobustCommand{\per}{/}
+\DeclareRobustCommand{\squared}{\ensuremath{^{2}}}
+\providecommand{\degree}{\ensuremath{^{\circ}}}
+\DeclareRobustCommand{\si}[1]{\begingroup
+  \siu@prevfalse
+  \renewcommand{\meter}{\siu@unit{m}}%
+  \renewcommand{\second}{\siu@unit{s}}%
+  \renewcommand{\gram}{\siu@unit{g}}%
+  \renewcommand{\newton}{\siu@unit{N}}%
+  \renewcommand{\radian}{\siu@unit{rad}}%
+  \renewcommand{\hertz}{\siu@unit{Hz}}%
+  \renewcommand{\percent}{\siu@unit{\%}}%
+  \renewcommand{\degree}{\siu@unit{\ensuremath{^{\circ}}}}%
+  \renewcommand{\g}{\siu@unit{\textit{g}}}%
+  \renewcommand{\kilo}{\siu@pre{k}}%
+  \renewcommand{\milli}{\siu@pre{m}}%
+  \renewcommand{\per}{\siu@div{/}}%
+  \renewcommand{\squared}{\ensuremath{^{2}}}%
+  #1\endgroup}
+\DeclareRobustCommand{\num}[1]{#1}
+\DeclareRobustCommand{\numrange}[2]{#1\text{--}#2}
+\DeclareRobustCommand{\SI}[2]{#1\,\si{#2}}
+\DeclareRobustCommand{\SIrange}[3]{#1\text{--}#2\,\si{#3}}
+\makeatother

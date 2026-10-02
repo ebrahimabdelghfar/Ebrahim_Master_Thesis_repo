@@ -1,0 +1,1275 @@
+%%=============================================================================
+%% Supervised Integration of On-Track Tire Identification with a Grip-Aware
+%% Model Predictive Path-Tracking Controller
+%%
+%% Proceedings of the Institution of Mechanical Engineers, Part D: Journal of
+%% Automobile Engineering. Sage sagej class (v1.20), single-column review
+%% layout, Sage Vancouver references. Single-anonymized review, so the authors
+%% are named here. Condensed from ../international_journal_control_dynamics/
+%% submission_control/main.tex; the material cut for length is in
+%% supplementary.tex.
+%%
+%% Build: ./build.sh (pdflatex, bibtex, pdflatex x2)
+%%=============================================================================
+\documentclass[Review,sagev,times]{sagej}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{url}
+
+\input{units}
+
+\hyphenation{Pa-cej-ka iden-ti-fi-ca-tion}
+
+% --- convenience macros -------------------------------------------------------
+\newcommand{\bridge}{\textsc{Carla\_ASU\_Bridge}}
+\newcommand{\oursarm}{\texttt{Excitation-\allowbreak S4D-\allowbreak Pinn}}
+\newcommand{\basearm}{\texttt{Baseline-\allowbreak NN-\allowbreak MSE}}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\def\journalname{Proceedings of the Institution of Mechanical Engineers, Part D: Journal of Automobile Engineering}
+
+\begin{document}
+
+\runninghead{Abdelghfar et al.}
+
+\title{Supervised integration of on-track tire identification with a grip-aware model predictive path-tracking controller: a full-scale simulation study}
+
+\author{Ebrahim Abdelghfar\affilnum{1,2}, Mohamed Abdelaziz\affilnum{1,2}, Sherif Said\affilnum{3} and Mohamed Elshalakani\affilnum{1}}
+
+\affiliation{\affilnum{1}Faculty of Engineering, Ain Shams University, Cairo, Egypt\\
+\affilnum{2}Autotronics Research Lab (ARL), Cairo, Egypt\\
+\affilnum{3}College of Engineering, University of Sharjah, Sharjah, UAE}
+
+\corrauth{Ebrahim Abdelghfar, Faculty of Engineering, Ain Shams University, Cairo, Egypt.}
+
+\email{ebrahimabdelghfar550@gmail.com}
+
+\begin{abstract}
+A tire model identified while the vehicle drives helps a path-tracking
+controller only if it reaches the controller safely and changes what the
+reference asks of the tires. This paper describes and evaluates such an
+integration for a full-scale Formula Student--class vehicle simulated in CARLA
+under ROS~2. A supervisory controller manager starts the vehicle under pure
+pursuit, admits identified Pacejka coefficient sets through a two-stage
+acknowledgement, and hands control to a linear time-varying model predictive
+controller only after that controller has accepted a set and six arming
+conditions hold. The predictive controller uses the identified tires in its
+prediction model and in a grip budget that shapes the reference from the
+identified peak friction, a binding-axle ceiling under braking, a fast friction
+estimate with uncertainty tightening and a friction ellipse. On a surface whose
+effective friction fell from 0.70 to 0.35 under the moving vehicle, the
+integrated stack completed three timed laps at 0.142\,m RMS lateral error, with
+solve times below 1.8\,ms against a 50\,ms control period, and its reference
+exceeded the available friction only once, by 0.5\% for 1\,s. The same
+controller fed by a saturated identifier left the track in its third lap,
+110\,s after its uncut reference began to exceed the plant's friction. In a
+single-run ablation, the vehicle also left the track when the grip budget or
+its uncertainty tightening was removed, each time after the reference had come
+to demand more friction than the plant had.
+\end{abstract}
+
+\keywords{Model predictive control, path tracking, supervisory control, tire
+identification, tire--road friction estimation, vehicle dynamics, autonomous
+racing}
+
+\maketitle
+
+% === 1. INTRODUCTION =========================================================
+\section{Introduction}
+\label{sec:intro}
+
+Path tracking near the handling limit depends on how much lateral force the
+tires can deliver, and that quantity changes with the road surface, the tire
+temperature and the load on each axle. Model predictive control (MPC) handles
+the problem well when its prediction model carries a good tire
+description,\cite{falcone2007predictive,beal2013model,brown2017safe} and
+feedback--feedforward designs that use the same description reach similar
+accuracy at the limit.\cite{kapania2015design} The same controllers degrade, or
+become unsafe, when the surface changes and the model does
+not.\cite{berntorp2020trajectory,vaskov2024friction} Autonomous racing exposes
+this dependency more directly than road driving, because the reference is
+planned against the tire limit itself.\cite{betz2022autonomous,heilmeier2020}
+
+Two lines of work address a changing tire. Learning-based and adaptive MPC
+corrects the prediction model online, using Gaussian-process
+residuals,\cite{kabzan2019lbmpc,hewing2020cautious} set-membership
+updates\cite{lorenzen2019robust} or friction estimates embedded in a nonlinear
+prediction model.\cite{berntorp2020trajectory,vaskov2024friction,llampc2025}
+On-track system identification instead fits a physically parameterised tire
+model from ordinary driving data and hands the coefficients to an existing
+controller.\cite{ontrack2025} The second route keeps the controller's structure
+and computational cost unchanged, which is attractive on a real-time stack. It
+leaves open how an identified model should enter a running control loop: when a
+new coefficient set is admissible, which controller should drive while no
+admissible set exists, and how an identified change of grip should change the
+reference the controller tracks.
+
+This paper studies those questions on a full-scale vehicle model in simulation.
+The identifier, the supervisor and the controller run as separate ROS~2 nodes on
+a Formula Student--class vehicle in CARLA, and the evaluation uses a surface
+whose friction halves while the vehicle drives. The work asks how controller
+switching can be coupled to model admission, how identified tire quantities can
+be mapped into the limits of a linear time-varying (LTV) MPC without adding
+constraints to its quadratic program (QP), and which parts of the integration
+keep the vehicle on the track as the grip decays. The contributions are the
+following.
+\begin{enumerate}
+\item A supervisory controller manager that makes the handover from a geometric
+bootstrap controller to MPC conditional on the MPC having accepted an
+identified tire set, through a two-stage acknowledgement, together with six
+arming conditions and a speed-blending handover law.
+\item A grip budget that maps identified quantities into the speed, lateral and
+longitudinal acceleration limits of the MPC reference. It combines the
+identified peak friction, a binding-axle ceiling under braking load transfer, a
+critical-speed cap in place of a rejection rule, a relative tire-shape
+derating, a fast friction estimate with uncertainty tightening, an asymmetric
+rate limit on the ceiling and a friction-ellipse coupling.
+\item A full-scale closed-loop evaluation on a decaying-friction surface,
+instrumented so that every term of the grip budget can be reconstructed over
+time, together with a seven-arm ablation of the budget terms.
+\end{enumerate}
+
+% === 2. RELATED WORK =========================================================
+\section{Related work}
+\label{sec:related}
+
+Geometric trackers such as pure pursuit\cite{coulter1992implementation} and the
+Stanley controller need little model knowledge, but their accuracy falls as
+speed and curvature grow because they ignore tire
+dynamics.\cite{snider2009automatic,paden2016survey} MPC with a kinematic model is
+adequate at moderate lateral acceleration;\cite{kong2015kinematic} at higher
+acceleration a dynamic single-track model with a nonlinear tire is required.
+Falcone et al.\cite{falcone2007predictive} found LTV-MPC tractable in real time
+with performance comparable to nonlinear MPC for active steering on snow. Beal
+and Gerdes\cite{beal2013model} and Brown et al.\cite{brown2017safe} added
+handling envelopes on yaw rate and sideslip as MPC constraints, and Liniger et
+al.\cite{liniger2015} demonstrated contouring MPC for racing at small scale.
+These controllers assume that the tire model is known; they do not specify how
+it is obtained or replaced during operation.
+
+Robust and adaptive MPC address model error from the controller's side. Tube
+MPC tightens constraints around a nominal trajectory\cite{mayne2000constrained,mayne2005robust}
+and has been applied to multi-vehicle racing.\cite{wischnewski2023tube}
+Adaptive MPC updates model parameters online through set-membership
+estimation\cite{lorenzen2019robust} or a shrinking uncertainty
+set,\cite{adetola2011robust} and learning-based MPC\cite{hewing2020learning} has
+used Gaussian-process residuals on racing cars\cite{kabzan2019lbmpc,hewing2020cautious}
+and stored trajectories that improve lap by lap.\cite{rosolia2020learning}
+Friction adaptation has been embedded in nonlinear MPC by selecting tire curves
+from an online stiffness estimate,\cite{berntorp2020trajectory} by carrying the
+friction estimate's uncertainty through a stochastic
+prediction\cite{vaskov2024friction} and by fast model adaptation for
+racing.\cite{llampc2025} These methods place the adaptation inside the
+optimisation problem, which gives them the most direct access to the friction
+limit and also increases the problem's cost. On the identification side, the
+Magic Formula\cite{pacejka2012book} is the standard tire description for vehicle
+control, and brush models\cite{fiala1954,svendenius2004brush} link the curvature
+of the lateral force curve to the peak friction. The peak becomes observable
+only when the tires are loaded well beyond their linear
+range,\cite{khaleghian2017survey,acosta2017friction} which ordinary driving does
+not always provide. On-track identification pipelines learn a residual dynamics
+model from driving data and extract Pacejka coefficients from a synthetic
+steady-state rollout,\cite{ontrack2025} and friction that varies along the track
+has been used at the planning level.\cite{christ2021timeoptimal}
+
+Supervisory control selects among a family of controllers by estimated
+performance, with hysteresis or dwell-time logic preventing
+chattering,\cite{morse1996supervisory,hespanha2003hysteresis,liberzon2003switching}
+and bumpless transfer keeps the actuator command continuous at the
+switch.\cite{hanus1987conditioning,astrom1995adaptive} In vehicle path tracking,
+switching has been used between linearised models inside one
+MPC\cite{awad2022model} and between geometric trackers blended by model
+probabilities.\cite{jung2025model} Reference governors enforce constraints by
+modifying the reference given to a pre-stabilised loop,\cite{garone2017reference}
+which is the closest analogue of the grip budget proposed here. Racing stacks
+that combine planning and MPC tracking under real-time
+constraints\cite{amz2020,forzaeth2024,heilmeier2020} typically run on
+ROS~2\cite{macenski2022robot} with structure-exploiting QP
+solvers.\cite{acados2022,hpipm2020}
+
+A keyword search of Crossref and publisher indexes covering 2019--2025 did not
+find a peer-reviewed design that conditions the switch from a geometric tracker
+to MPC on the MPC's acceptance of an identified tire model; the search was not
+exhaustive. The closest methods in objective, the friction-adaptive nonlinear
+MPCs, place the friction estimate inside the optimisation, whereas this work
+keeps an LTV QP and moves the friction knowledge into the reference. The
+ingredients of the grip budget (load transfer, the friction ellipse, the
+relation between cornering stiffness and understeer) are established; the
+contribution is their combination into one reference-shaping law driven by an
+on-track identifier, together with the protocol that tells the controller when
+that law's inputs are trustworthy. No stability or recursive-feasibility
+guarantee is claimed for the switched, adapting closed loop. Supplementary
+Tables S1 and S2 summarise the literature and classify each element of the
+system.
+
+% === 3. ARCHITECTURE =========================================================
+\section{System architecture}
+\label{sec:arch}
+
+Figure~\ref{fig:arch} shows the system. The plant is simulated in CARLA, and a
+simulator--ROS~2 bridge, \bridge{}, publishes odometry and inertial
+measurements and applies the steering and speed command on \texttt{/drive}. The
+identification layer consists of the on-track identifier, which publishes
+Pacejka coefficient sets for both axles, and a fast friction fit that publishes
+a peak-friction estimate with its standard deviation once per second. The
+control layer consists of the controller manager, which is the only node that
+writes \texttt{/drive}, the LTV-MPC path tracker and a pure-pursuit tracker.
+Both trackers compute commands continuously, and the manager's enable flags
+decide which command is forwarded. The manager runs at \SI{50}{\hertz} and the
+MPC at \SI{20}{\hertz}; Supplementary Table S3 lists the interfaces.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/architecture.pdf}
+\caption{System architecture. Solid arrows are topics and dashed arrows are
+service calls. A tire set passes two acknowledgements: the manager stores it
+after a plausibility check (ack~1), and the MPC applies it after its own
+admission check (ack~2). The fast friction estimate goes to the MPC directly.}
+\label{fig:arch}
+\end{figure}
+
+The control-side nodes and the friction schedule of
+Section~\ref{subsec:surface} run on the ROS wall clock, while the identifier
+timestamps its quantities with simulation time, which ran ahead of real time.
+Every time and rate in this paper is quoted on the wall clock unless it is
+labelled otherwise.
+
+% === 4. CONTROLLER MANAGER ===================================================
+\section{Controller manager}
+\label{sec:acm}
+
+The manager is a supervisor over a fixed family of two controllers. It does not
+blend their steering commands and contains no adaptive law of its own. It
+decides which controller drives, admits identified models and makes the
+transition between controllers continuous in the commanded speed.
+
+\subsection{States and transitions}
+Figure~\ref{fig:fsm} shows the six states. The vehicle starts in
+\texttt{BOOTSTRAP\_PP} and enters \texttt{RUNNING\_PP} once pure pursuit holds a
+path and a state estimate. Pure pursuit drives while the identifier collects its
+first buffer, because the MPC has no admissible tire model yet. The transition
+to \texttt{SWITCHING\_TO\_MPC} requires the arming conditions of
+Section~\ref{subsec:arming} and an acknowledgement from the MPC that it has
+applied an identified set. After the switching window $\Delta t_{\mathrm{sw}}$
+the manager enters \texttt{RUNNING\_MPC} if the MPC is healthy, that is, if its
+status is fresh within $\Delta t_{\mathrm{to}}$ and its last QP was solved. An
+unhealthy MPC hands back to pure pursuit through \texttt{SWITCHING\_TO\_PP}. If
+both controllers are unhealthy the manager enters \texttt{EMERGENCY\_HALT},
+commanding zero steering and a rate-limited stop, until either recovers. A
+failure of pure pursuit in \texttt{RUNNING\_PP} also leads to
+\texttt{EMERGENCY\_HALT}, because the disabled MPC keeps solving and a
+successful solve shows only that its optimisation problem is well posed.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/fsm.pdf}
+\caption{Finite-state machine of the controller manager. $t_{s}$ is the time the
+switch began and $G_{1..6}$ are the arming conditions of Eq.~\eqref{eq:arming}.}
+\label{fig:fsm}
+\end{figure}
+
+\subsection{Arming conditions}
+\label{subsec:arming}
+Let $(x,y,\psi)$ be the vehicle's position and yaw, and let the reference path
+be a closed polyline of waypoints $(x_{i},y_{i},\psi_{i},\kappa_{i})$ with
+heading $\psi_{i}$ and curvature $\kappa_{i}$. The manager measures the lateral
+and heading errors at the nearest waypoint $i^{*}$,
+\begin{equation}
+\begin{gathered}
+e_{y}=-\sin\psi_{i^{*}}(x-x_{i^{*}})+\cos\psi_{i^{*}}(y-y_{i^{*}}),\\
+e_{\psi}=\operatorname{atan2}\!\big(\sin(\psi-\psi_{i^{*}}),\cos(\psi-\psi_{i^{*}})\big),
+\end{gathered}
+\label{eq:acmerr}
+\end{equation}
+the largest curvature within the arc length $s_{\kappa}$ ahead,
+$\bar\kappa=\max_{i\in\mathcal{I}(s_{\kappa})}|\kappa_{i}|$, and the mean
+$\bar{\dot e}_{y}$ of the last $n_{c}$ backward differences of $e_{y}$. A stored
+tire set is forwarded to the MPC from \texttt{RUNNING\_PP} only when all six
+conditions hold:
+\begin{equation}
+\begin{aligned}
+&G_{1}:\ t-t_{\mathrm{odom}}<\Delta t_{\mathrm{st}}, &&G_{2}:\ v_{x}>v_{\min}, &&G_{3}:\ |e_{y}|<e_{y,\max},\\
+&G_{4}:\ |e_{\psi}|<\theta_{\max}, &&G_{5}:\ \bar\kappa\le\kappa_{\mathrm{sw}}, &&G_{6}:\ \bar{\dot e}_{y}<0.
+\end{aligned}
+\label{eq:arming}
+\end{equation}
+$G_{1}$ rejects stale odometry, $G_{2}$ keeps the switch out of the low-speed
+range where the dynamic model's slip angles are ill-conditioned, $G_{3}$ and
+$G_{4}$ require the vehicle to be near the path, $G_{5}$ keeps the handover out
+of the approach to a sharp corner, and $G_{6}$ requires the lateral error to be
+decreasing. Table~\ref{tab:params} lists the values used.
+
+\begin{table}[tbp]
+\caption{Vehicle, controller-manager and grip-budget parameters used in all runs.}
+\label{tab:params}
+\centering
+\footnotesize
+\begin{tabular}{@{}llp{5.0cm}@{}}
+\toprule
+Symbol & Value & Meaning\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Vehicle (plant parameters used by the controller)}}\\
+$m$ & \SI{269.84}{\kilo\gram} & mass (static wheel load divided by $g$)\\
+$I_{z}$ & \SI{51.1}{\kilo\gram\meter\squared} & yaw inertia, assumed, not measured\\
+$l_{f}$ / $l_{r}$ & \num{0.7381} / \SI{0.7954}{\meter} & axle distances, wheelbase \SI{1.5335}{\meter}\\
+$h$ & \SI{0.315}{\meter} & centre-of-gravity height, Eq.~\eqref{eq:axle} only\\
+$\delta_{\max}$ & \SI{0.2793}{\radian} & maximum road-wheel angle (\SI{16.0}{\degree})\\
+$\boldsymbol\phi^{\mathrm{ref}}$ & $[10,1.9,1.5,0.97]$ & startup tire, both axles, until a set is admitted\\
+$\tau$ & \SI{2.77}{\second} & initial drivetrain lag, estimated online\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Controller manager}}\\
+$f_{\mathrm{ctrl}}$ & \SI{50}{\hertz} & manager tick rate\\
+$\Delta t_{\mathrm{st}}$ & \SI{0.1}{\second} & odometry staleness limit ($G_{1}$)\\
+$v_{\min}$ & \SI{1.5}{\meter\per\second} & minimum arming speed ($G_{2}$)\\
+$e_{y,\max}$, $\theta_{\max}$ & \SI{1.0}{\meter}, \SI{0.34}{\radian} & lateral and heading error limits ($G_{3}$, $G_{4}$)\\
+$s_{\kappa}$, $\kappa_{\mathrm{sw}}$ & \SI{3.0}{\meter}, \SI{0.25}{\per\meter} & corner look-ahead and curvature limit ($G_{5}$)\\
+$n_{c}$ & 20 samples & convergence window ($G_{6}$)\\
+$\Delta t_{\mathrm{to}}$, $\Delta t_{\mathrm{sw}}$ & \SI{1.0}{\second}, \SI{1.0}{\second} & controller silence timeout, speed-blending window\\
+$a_{\mathrm{dec}}$ & \SI{8.26}{\meter\per\second\squared} & limit on commanded speed decrease\\
+$\underline{\boldsymbol\phi}$, $\overline{\boldsymbol\phi}$ & $[4,1.2,0.4,-3]$, $[20,2.2,2.0,1]$ & per-axle box on $[B,C,D,E]$\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{MPC admission and grip budget}}\\
+$s_{c}$, $v_{\mathrm{floor}}$ & \num{0.9}, \SI{3}{\meter\per\second} & critical-speed scale and rejection floor\\
+$u_{0}$, $u_{\min}$, $k_{\sigma}$ & \num{0.75}, \num{0.20}, 1 & utilisation, its floor, uncertainty gain\\
+$\rho_{\uparrow}$ & \SI{0.5}{\meter\per\second\squared} per s & rise-rate limit of the ceiling\\
+$v_{\max}$, $a_{\mathrm{lat}}^{\max}$ & \SI{27.77}{\meter\per\second}, \SI{6.5}{\meter\per\second\squared} & operator speed and lateral caps\\
+$a_{\mathrm{acc}}^{\max}$, $a_{\mathrm{dec}}^{\max}$ & \num{5.71}, \SI{3.71}{\meter\per\second\squared} & acceleration and deceleration limits\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Handover law}
+\label{subsec:handover}
+At the start of a switch, at time $t_{s}$, the manager freezes the outgoing
+controller's last speed command as $v_{\mathrm{frz}}$ and repeats its previous
+output until the incoming controller issues its first command stamped after
+$t_{s}$. Once that command arrives, with steering $\delta_{\mathrm{in}}$ and
+speed $v_{\mathrm{in}}$, the output is
+\begin{equation}
+\delta_{\mathrm{out}}=\delta_{\mathrm{in}},\qquad
+v_{\mathrm{out}}=(1-\lambda)\,v_{\mathrm{frz}}+\lambda\,v_{\mathrm{in}},\quad
+\lambda=\operatorname{clamp}\!\Big(\frac{t-t_{s}}{\Delta t_{\mathrm{sw}}},0,1\Big),
+\label{eq:blend}
+\end{equation}
+and in every state a decrease of the commanded speed is limited to
+\begin{equation}
+v_{\mathrm{out},k}\ge v_{\mathrm{out},k-1}-a_{\mathrm{dec}}/f_{\mathrm{ctrl}}.
+\label{eq:declim}
+\end{equation}
+Steering passes through at once because both trackers command a steering angle
+close to the same path-following value when the arming conditions hold, while
+their speed commands differ by construction: pure pursuit tracks a fixed
+\SI{11.0}{\meter\per\second} and the MPC the reference profile. The blend is a
+bumpless-transfer rule in the sense of Hanus et al.\cite{hanus1987conditioning}
+applied to the speed channel only. The limiter of Eq.~\eqref{eq:declim} also
+turns the halt command into a deceleration ramp.
+
+\subsection{Model admission and switching logic}
+A set that passes the size check and the per-axle box of Table~\ref{tab:params}
+is stored under a version counter and acknowledged at once. Forwarding to the
+MPC is asynchronous, with at most one request in flight, and only a newer
+version is sent. The MPC returns the second acknowledgement
+(Section~\ref{subsec:admission}), which in \texttt{RUNNING\_PP} starts the
+handover; in \texttt{RUNNING\_MPC} new sets are forwarded without the arming
+conditions, so re-identified models reach the running controller
+(Supplementary Algorithm S1). Re-entering MPC after a fall-back requires a
+version the MPC has not yet received, so the manager cannot oscillate between
+the controllers faster than the identifier publishes. This acts as a dwell time
+equal to the identification cadence, observed at \SIrange{76}{78}{\second};
+no stability bound for the switched
+loop\cite{hespanha2003hysteresis,liberzon2003switching} is derived from it.
+
+% === 5. MPC ==================================================================
+\section{MPC path-tracking controller}
+\label{sec:mpc}
+
+\subsection{Prediction model}
+\label{subsec:model}
+The MPC predicts with a dynamic single-track model\cite{rajamani2012} with state
+$\mathbf{x}=[X,Y,\psi,v_{x},v_{y},r]^{\top}$ (planar position, yaw, body-frame
+longitudinal and lateral velocity, yaw rate) and input
+$\mathbf{u}=[\delta,a]^{\top}$ (front road-wheel angle and net longitudinal
+acceleration at the centre of gravity):
+\begin{equation}
+\begin{aligned}
+\dot X&=v_{x}\cos\psi-v_{y}\sin\psi, &\qquad
+\dot v_{x}&=a-\tfrac{1}{m}F_{y,f}\sin\delta+v_{y}r,\\
+\dot Y&=v_{x}\sin\psi+v_{y}\cos\psi, &
+\dot v_{y}&=\tfrac{1}{m}\big(F_{y,r}+F_{y,f}\cos\delta\big)-v_{x}r,\\
+\dot\psi&=r, &
+\dot r&=\tfrac{1}{I_{z}}\big(l_{f}F_{y,f}\cos\delta-l_{r}F_{y,r}\big),
+\end{aligned}
+\label{eq:model}
+\end{equation}
+where $m$ is the mass, $I_{z}$ the yaw inertia and $l_{f}$, $l_{r}$ the
+distances from the centre of gravity to the axles, with wheelbase
+$L=l_{f}+l_{r}$. The axle lateral forces follow the Magic
+Formula\cite{pacejka2012book} with per-axle coefficients
+$\boldsymbol\phi_{i}=[B_{i},C_{i},D_{i},E_{i}]$, $i\in\{f,r\}$,
+\begin{equation}
+F_{y,i}=F_{z,i}\,D_{i}\sin\!\Big(C_{i}\arctan\big(B_{i}\alpha_{i}-E_{i}(B_{i}\alpha_{i}-\arctan B_{i}\alpha_{i})\big)\Big),
+\label{eq:mf}
+\end{equation}
+evaluated at the slip angles
+\begin{equation}
+\alpha_{f}=\delta-\operatorname{atan2}(v_{y}+l_{f}r,\,\tilde v_{x}),\qquad
+\alpha_{r}=-\operatorname{atan2}(v_{y}-l_{r}r,\,\tilde v_{x}),
+\label{eq:slip}
+\end{equation}
+where $\tilde v_{x}=\max(v_{x},\SI{0.5}{\meter\per\second})$. The slip angles
+are clamped to $\pm\SI{0.5236}{\radian}$, and the normal loads are the static
+values $F_{z,f}=mgl_{r}/L$ and $F_{z,r}=mgl_{f}/L$. $D_{i}$ is the peak friction
+coefficient of axle $i$ in the model and $C_{\alpha,i}=F_{z,i}B_{i}C_{i}D_{i}$
+its cornering stiffness. The sign convention of Eq.~\eqref{eq:slip} is the
+identifier's, so an identified set is used without transformation.
+Longitudinal tire forces are not modelled: $a$ is the commanded acceleration,
+which the speed loop of Section~\ref{subsec:latency} converts into a speed
+command.
+
+\subsection{Discretisation and linearisation}
+\label{subsec:ltv}
+The model is integrated with an explicit fourth-order Runge--Kutta (RK4) scheme
+whose number of substeps over a stage of length $\Delta t$ is sized to the
+fastest lateral mode,
+\begin{equation}
+\begin{gathered}
+n_{\mathrm{sub}}=\operatorname{clamp}\!\Big(\Big\lceil\frac{\lambda_{\max}\Delta t}{1.5}\Big\rceil,1,12\Big),\\
+\lambda_{\max}=\frac{C_{\alpha,f}+C_{\alpha,r}}{m\tilde v_{x}}+\frac{l_{f}^{2}C_{\alpha,f}+l_{r}^{2}C_{\alpha,r}}{I_{z}\tilde v_{x}},
+\end{gathered}
+\label{eq:substeps}
+\end{equation}
+so that a stiff identified tire at low speed does not make the discrete map
+unstable. For each stage $k$ the controller first solves the steady-state
+cornering problem at the reference speed $v_{\mathrm{ref},k}$ and curvature
+$\kappa_{k}$: it finds $(v_{y,k}^{\mathrm{ss}},\delta_{k}^{\mathrm{ss}})$ such
+that $\dot v_{y}=\dot r=0$ in Eq.~\eqref{eq:model} with
+$r=v_{\mathrm{ref},k}\kappa_{k}$, using a damped Newton iteration (at most 30
+steps) seeded with the linear-tire solution. A stage whose steady state would
+require an axle force above $F_{z,i}|D_{i}|$ is flagged as having no
+equilibrium. The discrete map is then linearised about that equilibrium,
+\begin{equation}
+\begin{gathered}
+\mathbf{x}_{k+1}\approx A_{k}\mathbf{x}_{k}+B_{k}\mathbf{u}_{k}+\mathbf{c}_{k},\qquad
+\bar{\mathbf{u}}_{k}=[\delta_{k}^{\mathrm{ss}},0]^{\top},\\
+\bar{\mathbf{x}}_{k}=\big[X_{k}^{\mathrm{ref}},\,Y_{k}^{\mathrm{ref}},\,\psi_{k}^{\mathrm{ref}}-\beta_{k}^{\mathrm{ss}},\,\tilde v_{\mathrm{ref},k},\,v_{y,k}^{\mathrm{ss}},\,v_{\mathrm{ref},k}\kappa_{k}\big]^{\top},
+\end{gathered}
+\label{eq:ltv}
+\end{equation}
+where $\beta_{k}^{\mathrm{ss}}$ is the steady-state sideslip angle, $A_{k}$ and
+$B_{k}$ are central finite-difference Jacobians of the RK4 map and
+$\mathbf{c}_{k}$ makes the affine map exact at
+$(\bar{\mathbf{x}}_{k},\bar{\mathbf{u}}_{k})$. In development runs at a horizon
+of 100 stages, relinearising about the previous solution instead raised the
+solve-failure count from 0 to 102 in 600 cycles, because stages far from the
+path linearised the model about divergent operating points.
+
+\subsection{Cost, constraints and solver}
+The tracking error at stage $k$ is
+\begin{equation}
+\mathbf{e}_{k}=\big[e_{y,k},\ \psi_{k}-(\psi_{k}^{\mathrm{ref}}-\beta_{k}^{\mathrm{ss}}),\
+v_{x,k}-v_{\mathrm{walk},k},\ v_{y,k}-v_{y,k}^{\mathrm{ss}},\ r_{k}-v_{\mathrm{ref},k}\kappa_{k}\big]^{\top},
+\label{eq:err}
+\end{equation}
+with $e_{y,k}$ the lateral offset in the local path frame as in
+Eq.~\eqref{eq:acmerr}. The speed target $v_{\mathrm{walk},k}$ starts at the
+measured speed and approaches the reference by at most the acceleration or
+deceleration limit per stage. The MPC solves
+\begin{equation}
+\begin{aligned}
+\min_{\mathbf{u}_{0:N-1}}\ &\sum_{k=0}^{N-1}\Big(\mathbf{e}_{k}^{\top}Q\mathbf{e}_{k}+\mathbf{u}_{k}^{\top}R\mathbf{u}_{k}
++\Delta\mathbf{u}_{k}^{\top}R_{\Delta}\Delta\mathbf{u}_{k}\Big)+\mathbf{e}_{N}^{\top}Q_{N}\mathbf{e}_{N}\\
+\text{s.t.}\ &\text{Eq.~\eqref{eq:ltv}},\quad \mathbf{x}_{0}=\hat{\mathbf{x}}_{0},\quad
+|\delta_{k}|\le\delta_{\max},\quad -a_{\mathrm{dec}}^{\max}\le a_{k}\le a_{\mathrm{acc}}^{\max},\\
+&|\Delta\delta_{k}|\le\dot\delta_{\max}\Delta t_{k},\quad |\Delta a_{k}|\le j_{\max}\Delta t_{k},
+\end{aligned}
+\label{eq:ocp}
+\end{equation}
+where $\Delta\mathbf{u}_{k}=\mathbf{u}_{k}-\mathbf{u}_{k-1}$, $\mathbf{u}_{-1}$
+is the previously applied input and $\hat{\mathbf{x}}_{0}$ the
+latency-compensated state of Section~\ref{subsec:latency}. The weights are
+$Q=Q_{N}=\operatorname{diag}(10,5,25,0,100)$, $R=\operatorname{diag}(10,1)$ and
+$R_{\Delta}=\operatorname{diag}(10,50)$, with
+$\dot\delta_{\max}=\SI{1.0}{\radian\per\second}$ and $j_{\max}$ set high enough
+to be inactive. The QP contains no state constraint, no slack and no terminal
+set. Grip limits enter only through the reference of
+Section~\ref{subsec:reference}, which keeps the size and structure of the
+optimisation problem independent of the identified model.
+
+The horizon has $N=20$ stages of adaptive length
+\begin{equation}
+\begin{gathered}
+\Delta t=\operatorname{clamp}\!\Big(\frac{d}{N\max(v_{\mathrm{ref}},0.5)},\Delta t_{\min},\Delta t_{\max}\Big),\\
+d=\frac{\max\big(d_{0},\,g_{v}\max(v_{0},0.5)\big)}{1+g_{\kappa}\bar\kappa_{d}},
+\end{gathered}
+\label{eq:horizon}
+\end{equation}
+with $d_{0}=\SI{5.5}{\meter}$, $g_{v}=\SI{1.4}{\second}$, $g_{\kappa}=\SI{40}{\meter}$,
+$\bar\kappa_{d}$ the largest curvature within $d$, and
+$\Delta t\in[\num{0.05},\num{0.07}]\,\si{\second}$, which gives a preview of
+\SIrange{1.0}{1.4}{\second}; $\Delta t_{\min}$ is held at the control period
+$T_{c}=\SI{0.05}{\second}$. Augmenting the state with the previous input gives
+eight states and two inputs per stage, and Eq.~\eqref{eq:ocp} is solved as an
+OCP-QP in acados\cite{acados2022} with partial-condensing
+HPIPM\cite{hpipm2020} (condensing horizon 5, tolerances $10^{-4}$, warm start).
+One QP is solved per control period, in the manner of a real-time
+iteration\cite{diehl2005realtime} whose linearisation point is the reference
+equilibrium, so the solve cost does not depend on which tire set is loaded.
+Non-finite stage data are rejected before the solve, and a failed solve holds
+the last command.
+
+\subsection{Latency and drivetrain compensation}
+\label{subsec:latency}
+The initial state is the measured state rolled forward under the last applied
+input over
+$h=\operatorname{clamp}(t_{\mathrm{age}}+T_{c}+t_{\mathrm{solve}},0,\SI{0.25}{\second})$,
+where $t_{\mathrm{age}}$ is the odometry age and $t_{\mathrm{solve}}$ the last
+solve time. The plant accepts a speed command, and its speed loop responds with
+a lag much longer than $T_{c}$, so the first planned acceleration $a_{0}$ is
+converted into
+\begin{equation}
+\begin{split}
+v_{\mathrm{cmd}}=\operatorname{clamp}\big(&v_{x,0}+a_{0}(T_{c}+\tau),\\
+&v_{x}-\bar a_{\mathrm{dec}}(T_{c}+\tau),\ v_{x}+\bar a_{\mathrm{acc}}(T_{c}+\tau)\big),
+\end{split}
+\label{eq:vcmd}
+\end{equation}
+where $\tau$ is the drivetrain lag and $\bar a_{\mathrm{acc}}$,
+$\bar a_{\mathrm{dec}}$ are ceilings of the acceleration the plant has
+delivered, never below the configured limits. $\tau$ is estimated online by a
+recursive least-squares fit (forgetting factor $0.99$) of the mean speed error
+$\bar e_{v}=\overline{v_{\mathrm{cmd}}-v_{x}}$ against the achieved acceleration
+$\dot v_{x}$ over a \SI{1}{\second} window, and written back at most once per
+second within $[\tau/1.2,1.2\tau]$. The initial value $\tau=\SI{2.77}{\second}$
+is the measured lag of the simulated speed loop; a lag set well below it
+delivers only a fraction $(T_{c}+\tau)/\tau_{\mathrm{plant}}$ of the planned
+deceleration, which appears as late braking into corners.
+
+\subsection{Reference trajectory}
+\label{subsec:reference}
+The reference is a closed raceline with arc length $s$, curvature $\kappa(s)$
+and speed $v_{\mathrm{rl}}(s)$. Each time the limits of
+Section~\ref{subsec:budget} change, the stored speed profile is recomputed. The
+speed is first capped,
+$v_{i}=\min\big(v_{\mathrm{rl},i},\,\bar v,\,\sqrt{a_{\mathrm{lat}}/|\kappa_{i}|}\big)$,
+and two backward and two forward passes then enforce
+\begin{equation}
+\begin{gathered}
+v_{i}\le\sqrt{v_{j}^{2}+2\,a_{\mathrm{lon}}(v_{j},\kappa_{j})\,\Delta s},\\
+a_{\mathrm{lon}}(v,\kappa)=a_{\mathrm{lon}}^{\max}\sqrt{\max\Big(0,\,1-\Big(\frac{v^{2}|\kappa|}{a_{\mathrm{lat}}}\Big)^{2}\Big)},
+\end{gathered}
+\label{eq:passes}
+\end{equation}
+with $j$ the neighbouring waypoint in the direction of the pass,
+$a_{\mathrm{lon}}^{\max}$ the deceleration limit on backward passes and the
+acceleration limit on forward passes, and $\bar v$, $a_{\mathrm{lat}}$ the speed
+and lateral caps. The square root is the friction ellipse: a waypoint that
+spends most of the lateral budget leaves little for braking or driving. This
+forward--backward construction is a standard way of computing a speed profile
+over a fixed path under acceleration limits.\cite{lipp2014minimum,heilmeier2020}
+
+% === 6. INTEGRATION ==========================================================
+\section{Integration of the identified tire model}
+\label{sec:integration}
+
+\subsection{On-track identifier}
+\label{subsec:identifier}
+The identifier follows the residual-learning structure of Dikici et
+al.,\cite{ontrack2025} with changes needed at full scale. It records a
+\SI{30}{\second} buffer of odometry and applied commands and trains a correction
+to the single-track model of Eq.~\eqref{eq:model}, here a diagonal state-space
+sequence model\cite{gu2022s4d} trained with a loss that penalises violation of
+the single-track equations.\cite{raissi2019pinn} Ordinary laps seldom load the
+tires to their peak, so the learned model is driven through a synthetic
+steady-state rollout whose steering sweep is scaled from the recorded steering
+distribution, and $\boldsymbol\phi_{f}$, $\boldsymbol\phi_{r}$ are fitted to the
+rollout by differential evolution\cite{storn1997de} with a regularisation term
+toward a fixed prior. The rollout constrains the product $B_{i}C_{i}D_{i}$ (the
+cornering stiffness per unit load) far better than the peak factor itself, so
+$D_{i}$ is taken from a brush-model fit\cite{fiala1954,svendenius2004brush} to
+the recorded lateral dynamics and held during the fit. Successive sets are
+relaxed toward the new fit with a factor of \num{0.2}. The \SI{30}{\second}
+re-identification interval is armed when the MPC-bound call is acknowledged, so
+the delay between published sets is the interval plus the fit time plus the
+acknowledgement latency. Between cycles the same brush fit runs once per second
+on a trailing \SI{6}{\second} window and publishes $(\hat\mu,\sigma_{\mu})$,
+marked invalid when the window lacks the tire utilisation the fit needs. The
+identifier's design and accuracy are evaluated in a companion manuscript by the
+present authors, which is under review; this paper treats it as a source of
+coefficient sets and friction estimates of unknown accuracy.
+
+\subsection{Admission at the MPC}
+\label{subsec:admission}
+The manager's box check catches coefficients that are implausible one by one. A
+set can pass it and still describe a vehicle the MPC cannot linearise safely.
+The MPC therefore evaluates the oversteer critical speed of the set,
+\begin{equation}
+v_{\mathrm{crit}}=
+\begin{cases}
+L\sqrt{\dfrac{C_{\alpha,f}C_{\alpha,r}}{m\,(l_{f}C_{\alpha,f}-l_{r}C_{\alpha,r})}}, & l_{f}C_{\alpha,f}>l_{r}C_{\alpha,r},\\[2ex]
+\infty, & \text{otherwise,}
+\end{cases}
+\qquad v_{\mathrm{cap}}=s_{c}\,v_{\mathrm{crit}}.
+\label{eq:vcrit}
+\end{equation}
+Above $v_{\mathrm{crit}}$ the linearised lateral dynamics of
+Eq.~\eqref{eq:model} are open-loop unstable, and a stage linearised there has a
+spectral radius above one, which the condensed QP compounds over the horizon. A
+set with $v_{\mathrm{cap}}<v_{\mathrm{floor}}$ is rejected and the previous set
+is kept. Any other set is accepted, and $v_{\mathrm{cap}}$ becomes an upper
+bound on the reference speed. Rejecting every set whose $v_{\mathrm{crit}}$ lay
+below the maximum reference speed would, because $v_{\mathrm{crit}}$ falls with
+grip, reject every set on a decaying surface once enough friction had been lost
+and freeze the controller on the last high-grip model. Acceptance applies the
+set to the prediction model, recomputes the grip terms of
+Section~\ref{subsec:budget}, re-cuts the reference and returns the second
+acknowledgement. Only that acknowledgement starts a handover, so the MPC never
+drives on a model it has not admitted.
+
+\subsection{Grip budget}
+\label{subsec:budget}
+The grip budget converts the admitted set and the fast estimate into the three
+limits the reference of Section~\ref{subsec:reference} is cut against. All of
+its terms are recomputed at each re-cut and logged.
+
+\paragraph{Identified ceiling.} The load-weighted peak lateral acceleration of
+the set is
+\begin{equation}
+a_{P}=\frac{|D_{f}|F_{z,f}+|D_{r}|F_{z,r}}{m}.
+\label{eq:ceiling}
+\end{equation}
+In steady cornering each axle must carry $F_{y,i}/F_{z,i}=a_{y}/g$ regardless
+of the weight split, so the stronger axle cannot compensate for the weaker one,
+and $a_{P}$ can exceed what either axle can sustain.
+
+\paragraph{Binding axle under braking.} With a centre-of-gravity height $h$,
+braking at $a_{x}<0$ unloads the rear axle.\cite{rajamani2012} The lateral
+acceleration the weaker axle can carry at $a_{x}$ is
+\begin{equation}
+\begin{gathered}
+a_{\mathrm{ax}}(a_{x})=\max\!\Big(0,\ \min\Big(|D_{f}|\frac{gl_{r}-a_{x}h}{l_{r}},\ |D_{r}|\frac{gl_{f}+a_{x}h}{l_{f}}\Big)\Big),\\
+\chi=\frac{a_{\mathrm{ax}}(-a_{\mathrm{dec}}^{\max})}{a_{P}}.
+\end{gathered}
+\label{eq:axle}
+\end{equation}
+$\chi$ is evaluated at full braking because a trail-braked corner entry combines
+braking with high lateral demand, and it is applied to the lateral cap only.
+
+\paragraph{Shape derating.} The peak slip angle $\alpha_{i}^{*}$ of each axle is
+found by scanning Eq.~\eqref{eq:mf} over $(0,\SI{0.5236}{\radian}]$, since the
+analytic peak condition is not monotone for $E_{i}>1$. The configured
+utilisation $u_{0}$ is derated when the identified tire peaks later than the
+startup tire $\boldsymbol\phi^{\mathrm{ref}}$ that $u_{0}$ was set against,
+\begin{equation}
+u_{s}=u_{0}\min\!\Big(1,\ \frac{\alpha_{f}^{*,\mathrm{ref}}}{\alpha_{f}^{*}},\ \frac{\alpha_{r}^{*,\mathrm{ref}}}{\alpha_{r}^{*}}\Big),
+\label{eq:shape}
+\end{equation}
+so that a softer tire, which needs more slip and therefore more tracking error
+to reach its peak, is driven with more margin.
+
+\paragraph{Fast friction and uncertainty.} After each accepted set the first
+valid fast estimate becomes an anchor $\mu_{a}$, and later estimates scale the
+ceiling through $r_{\mu}=\operatorname{clamp}(\hat\mu/\mu_{a},0.4,1.2)$. The
+ratio therefore measures how the surface has changed since the set was fitted,
+and a friction drop is not counted twice. Before the first set, a valid
+$\hat\mu$ is used as an isotropic tire with $D_{f}=D_{r}=\hat\mu$ in
+Eqs.~\eqref{eq:ceiling} and~\eqref{eq:axle}. The estimate's relative
+uncertainty tightens the utilisation,
+\begin{equation}
+u=\operatorname{clamp}\!\Big(u_{s}\big(1-k_{\sigma}\sigma_{\mu}/\hat\mu\big),\ \min(u_{\min},u_{s}),\ u_{s}\Big).
+\label{eq:sigma}
+\end{equation}
+An estimate older than \SI{5}{\second} is discarded, which returns $r_{\mu}$ to
+one and $u$ to $u_{s}$.
+
+\paragraph{Rate limit and application.} The ceiling follows its target
+$a^{\star}=a_{P}r_{\mu}$ at once when the target falls and at a bounded rate
+when it rises,
+\begin{equation}
+a_{c,k}=\begin{cases}a^{\star}_{k}, & a^{\star}_{k}\le a_{c,k-1},\\
+\min\big(a^{\star}_{k},\,a_{c,k-1}+\rho_{\uparrow}\Delta t_{k}\big), & \text{otherwise,}\end{cases}
+\label{eq:rate}
+\end{equation}
+because the next cycle has not yet confirmed a set that reports more grip. With
+the budget $a_{g}=u\,a_{c}$ the reference limits are
+\begin{equation}
+\begin{aligned}
+\bar v&=\min(v_{\max},v_{\mathrm{cap}}), & a_{\mathrm{lat}}&=\min(a_{\mathrm{lat}}^{\max},\,\chi a_{g}),\\
+a_{\mathrm{dec}}&=\min(a_{\mathrm{dec}}^{\max},a_{g}), & a_{\mathrm{acc}}&=\min(a_{\mathrm{acc}}^{\max},a_{g}).
+\end{aligned}
+\label{eq:limits}
+\end{equation}
+Before any identification $a_{g}$ is unbounded and the operator caps apply
+alone. The product $u\chi$ is the fraction of the identified ceiling that the
+reference may spend laterally. It is the margin that has to absorb the
+identifier's error, the tracking error and the transport lag between a surface
+change and the set that reports it.
+
+\subsection{Feasibility and robustness considerations}
+\label{subsec:feasibility}
+Three properties follow from the construction; none amounts to a closed-loop
+guarantee. First, when the admitted model is correct and $r_{\mu}\le1$, every
+reference stage satisfies
+$v^{2}|\kappa|\le\chi u a_{c}<a_{\mathrm{ax}}(-a_{\mathrm{dec}}^{\max})$, which
+for equal axle peak factors, as identified here, lies below
+$\min_{i}|D_{i}|g$. The steady-state problem of Section~\ref{subsec:ltv} then
+has a solution at every stage, and no stage is linearised about a point the
+model cannot hold. Second, the cap $\bar v\le s_{c}v_{\mathrm{crit}}$ keeps
+every stage below the speed at which the linearised lateral dynamics lose
+stability. Third, the QP's size and constraint structure are independent of the
+admitted set. The budget does not bound the demand the vehicle actually
+generates: while it corrects a lateral error the car follows a curvature
+different from the reference's, and the extra lateral acceleration is not
+budgeted. Nor does it protect against an identified ceiling that overstates the
+plant by more than the margin $1-u\chi$. The design is therefore closer to a
+reference governor\cite{garone2017reference} driven by an uncertain constraint
+model than to a robust MPC with a certified tube.
+
+% === 7. METHODOLOGY ==========================================================
+\section{Simulation study}
+\label{sec:method}
+
+\subsection{Platform and vehicle}
+The plant is a driverless Formula Student--class vehicle in CARLA
+0.9.16\cite{carla2017} (Unreal Engine 4.26) on the \texttt{silverstone} map, with
+the server in synchronous mode at a \SI{0.033}{\second} physics step and the
+control stack on ROS~2 Humble.\cite{macenski2022robot} The vehicle is
+front-steered and all-wheel-driven. Its lateral tire forces come from the PhysX
+wheeled-vehicle model,\cite{physxvehicle} so the plant has no true Pacejka
+coefficients and the identified Magic Formula is always an approximation of it.
+Table~\ref{tab:params} lists the parameters the controller uses. The effective
+friction of the surface is the configured wheel friction multiplied by a
+road-surface factor of \num{0.70}.
+
+\subsection{Reference trajectory and surface schedule}
+\label{subsec:surface}
+All runs follow a closed \SI{5828.2}{\meter} raceline of \num{2916} waypoints
+generated with a minimum-curvature optimiser,\cite{heilmeier2020,tumracetraj}
+with reference speeds of \SIrange{9.62}{25.78}{\meter\per\second} and a peak
+lateral demand $\max v_{\mathrm{rl}}^{2}|\kappa|=\SI{4.98}{\meter\per\second\squared}$
+(\SI{0.51}{\g}) (Figure~\ref{fig:raceline}). The speed cap $v_{\max}$ binds on
+the straights. During the run, a schedule node drives the configured wheel
+friction over the wall clock as
+\begin{equation}
+\begin{gathered}
+\mu_{\mathrm{cmd}}(t)=\max\big(\mu_{\mathrm{floor}},\ \mu_{0}(1-\eta t)\big),\\
+\mu_{0}=1.0,\quad\mu_{\mathrm{floor}}=0.5,\quad\eta=10^{-3}\,\si{\per\second},
+\end{gathered}
+\label{eq:decay}
+\end{equation}
+through the bridge's friction service, so the effective friction
+$\mu(t)=0.70\,\mu_{\mathrm{cmd}}(t)$ falls from \num{0.70} to \num{0.35} at
+$t=\SI{500}{\second}$ under the moving vehicle. The linear law follows the
+decaying-friction protocol of LLA-MPC;\cite{llampc2025} the rate is lower,
+because an identifier that needs a \SI{30}{\second} buffer could not publish a
+second set before a faster decay ended. The plant falls below the raceline's
+own peak demand at $\mu\approx\num{0.51}$, reached at $t\approx\SI{275}{\second}$;
+from then on the unmodified raceline is not drivable, and the reference must
+slow down for the vehicle to stay on the track.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/raceline.pdf}
+\caption{Reference raceline. (a) Layout with colour showing $v^{2}|\kappa|$;
+the marked corner, of radius \SI{18.7}{\meter}, is the tightest. (b) Speed
+along the lap. (c) $v^{2}|\kappa|$ along the lap, with the optimiser's
+\SI{5.0}{\meter\per\second\squared} envelope dashed and the surface's initial
+\SI{0.70}{\g} dotted. As the surface decays, the dotted level drops below the
+solid curve.}
+\label{fig:raceline}
+\end{figure}
+
+\subsection{Compared configurations}
+The two main runs use the same manager, the same MPC, the same parameter files
+and the same raceline and schedule. They differ only in the identifier's
+configuration. In the integrated configuration, labelled \oursarm{} in the
+figures, the identifier runs as described in Section~\ref{subsec:identifier} and
+the fast friction channel is active. In the comparison configuration, labelled
+\basearm{}, the identifier runs in the configuration inherited from the original
+pipeline\cite{ontrack2025} (multilayer-perceptron residual with a one-step
+squared-error loss, Euler integration, a trust-region Pacejka fit, no
+peak-factor measurement and no relaxation), and it publishes no fast estimate.
+Its peak factor saturates on the upper bound $D=2$, so the comparison asks what
+the same controller does when its model overstates the grip and reports no
+change. It is not a comparison of control laws, and it does not separate the
+budget terms, which is the purpose of the ablation.
+
+\subsection{Metrics and ablation protocol}
+\label{subsec:ablation}
+An independent benchmark node logs the lateral and heading errors of
+Eq.~\eqref{eq:acmerr} at \SI{50}{\hertz}, split by the active controller, and
+the rate of the published steering command. Computational cost is the time spent
+in QP assembly and solve per control period. The grip budget is reconstructed
+from the MPC's log at every re-cut of the reference, and the reference's use of
+the available friction is
+\begin{equation}
+\rho_{\mathrm{ref}}(t)=\frac{\max_{s}v_{\mathrm{ref}}^{2}(s,t)|\kappa(s)|}{\mu(t)\,g},
+\label{eq:rho}
+\end{equation}
+evaluated with the reference held between re-cuts. A run completes after three
+timed laps and is aborted if a collision's horizontal impulse exceeds
+\SI{200}{\newton\second}.
+
+Each budget term can be switched off by a scenario parameter, and seven further
+runs use the schedule of Eq.~\eqref{eq:decay} with the integrated identifier:
+the full budget; no fast friction; no uncertainty tightening ($k_{\sigma}=0$);
+no shape derating; no binding-axle factor ($\chi=1$); no friction ellipse; and
+no grip budget at all, in which the identified tire enters the prediction model
+but the reference is cut only by the operator caps. Removing the fast friction
+estimate also removes the tightening of Eq.~\eqref{eq:sigma}, which needs the
+estimate's uncertainty, so that arm runs with $r_{\mu}=1$ and $u=u_{s}$. The
+full-budget arm repeats the integrated run and gives one measure of the
+run-to-run spread, and each arm was run once. After the third timed lap the
+vehicle keeps driving under MPC for about \SI{110}{\second} on a surface held
+near $\mu=\num{0.35}$ while the stacks shut down. Whole-run statistics include
+this run-out, and a departure during it counts as a departure.
+
+% === 8. RESULTS ==============================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Run outcome and handover}
+Table~\ref{tab:summary} summarises both main runs, and Supplementary Figure S1
+shows the manager's state over each. Each run passed through the same four
+states once, with no fall-back and no emergency halt, and spent
+\SI{1.00}{\second} (integrated run) and \SI{1.02}{\second} (comparison run) in
+\texttt{SWITCHING\_TO\_MPC}. Pure pursuit drove the out-lap at its fixed
+\SI{11}{\meter\per\second} while the identifier collected its first buffer, and
+the handover began when the MPC acknowledged the first identified set. In the
+comparison run the next five sets were rejected by the manager's box check, and
+a second set was admitted at $t=\SI{399.0}{\second}$. The comparison run left
+the track in its third lap: $|e_{y}|$ first exceeded \SI{1}{\meter} at
+$t=\SI{384.8}{\second}$, when the plant's effective friction was \num{0.431},
+and the run ended on a collision with a horizontal impulse of
+\SI{5750}{\newton\second} at $t=\SI{498.6}{\second}$. The manager stayed in
+\texttt{RUNNING\_MPC} for the \SI{113.8}{\second} in between, because the MPC
+kept solving and its health test does not include the tracking error.
+
+\begin{table}[tbp]
+\caption{Run outcome, supervisor timeline and tracking under MPC. Times are
+wall-clock seconds from the start of the run. The block marked
+$t<\SI{385}{\second}$ covers only the interval before the comparison run left
+the track, so both configurations are scored over the same surface history.}
+\label{tab:summary}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \oursarm{} & \basearm{}\\
+\midrule
+Enter \texttt{RUNNING\_PP} & \num{2.54} & \num{2.82}\\
+Begin \texttt{SWITCHING\_TO\_MPC} & \num{79.66} & \num{65.22}\\
+Enter \texttt{RUNNING\_MPC} & \num{80.66} & \num{66.24}\\
+Fall-backs to PP, emergency halts & 0, 0 & 0, 0\\
+Sets stored / rejected by manager & 6 / 0 & 2 / 5\\
+Sets applied / rejected by MPC & 6 / 0 & 2 / 0\\
+Timed laps completed & 3 & 2\\
+Lap times [\si{\second}] & \num{176.4}, \num{150.2}, \num{156.0} & \num{164.9}, \num{139.0}\\
+Outcome & completed at \SI{601.8}{\second} & off track at \SI{384.8}{\second}\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Under MPC, $t<\SI{385}{\second}$}}\\
+RMS / median $|e_{y}|$ [\si{\meter}] & 0.148 / 0.046 & 0.153 / 0.044\\
+$P_{95}$ / max $|e_{y}|$ [\si{\meter}] & 0.346 / 0.705 & 0.358 / 0.993\\
+RMS $e_{\psi}$ [\si{\radian}] & 0.0166 & 0.0235\\
+RMS / max $|\dot\delta|$ [\si{\radian\per\second}] & 0.043 / 0.786 & 0.053 / 0.755\\
+Mean $v_{x}$ [\si{\meter\per\second}] & 21.06 & 22.08\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Under MPC, whole run}}\\
+RMS / median $|e_{y}|$ [\si{\meter}] & 0.142 / 0.049 & 5.10 / 0.088\\
+$P_{95}$ / max $|e_{y}|$ [\si{\meter}] & 0.313 / 0.705 & 9.70 / 26.80\\
+RMS $e_{\psi}$ [\si{\radian}] & 0.0163 & 0.430\\
+RMS / max $|\dot\delta|$ [\si{\radian\per\second}] & 0.042 / 0.786 & 0.258 / 2.857\\
+Mean $v_{x}$ [\si{\meter\per\second}] & 20.83 & 16.50\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The handover itself was continuous (Figure~\ref{fig:handover}). The commanded
+speed ramped from \num{11.0} to \SI{27.4}{\meter\per\second} over the
+\SI{1.0}{\second} window of Eq.~\eqref{eq:blend}, and the steering
+discontinuity at the switch was \SI{$7.6\times10^{-4}$}{\radian}
+(\SI{0.04}{\degree}) in the integrated run and \SI{$8.3\times10^{-4}$}{\radian}
+(\SI{0.05}{\degree}) in the comparison run. In the \SI{5}{\second} after the
+switch started, $|e_{y}|$ stayed below \SI{0.063}{\meter} and $|\delta|$ below
+\SI{0.002}{\radian} in both runs. Before the handover, the disabled MPC reported
+one failed solve in the integrated run and two in the comparison run, all in
+the first seconds at reference speeds of at most \SI{1}{\meter\per\second},
+where the arming condition $G_{2}$ keeps it from driving.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/handover_decay_mu.pdf}
+\caption{Commanded and measured speed, steering command and lateral error
+around the handover, with the supervisor state shaded. Left: \oursarm{};
+right: \basearm{}. Time is measured from the start of
+\texttt{SWITCHING\_TO\_MPC}.}
+\label{fig:handover}
+\end{figure}
+
+\subsection{Tracking accuracy and control smoothness}
+Over the whole run the integrated stack tracked at \SI{0.142}{\meter} RMS
+lateral error at a mean speed of \SI{20.8}{\meter\per\second}
+(Table~\ref{tab:summary} and Figure~\ref{fig:panels}). Its RMS lateral error in
+consecutive \SI{100}{\second} windows after the handover was \num{0.150},
+\num{0.147}, \num{0.150}, \num{0.141}, \num{0.128} and \SI{0.113}{\meter}, with
+no upward trend while the grip halved. Before the departure the two
+configurations tracked with the same accuracy, \SI{0.148}{\meter} against
+\SI{0.153}{\meter} RMS, the comparison run being \SI{1.0}{\meter\per\second}
+faster on average, and the integrated run commanded a smoother steering signal
+and a lower heading error. After the departure, \SI{99}{\percent} of the
+comparison run's MPC samples lie more than a metre off the path.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/control_timeseries_panels_by_scenario_decay_mu.pdf}
+\caption{Lateral error, heading error, speed and MPC solve time over both runs,
+with the active supervisor state shaded. Left column: \oursarm{}; right column:
+\basearm{}, whose run ends at the dash-dotted marker.}
+\label{fig:panels}
+\end{figure}
+
+Supplementary Figure S2 shows the path driven in each lap, coloured by the
+manager's state. Both handovers fell in
+the first lap, on straights where the raceline curvature stayed below
+\SI{$8\times10^{-4}$}{\per\meter} over the switching window, well inside the
+limit $\kappa_{\mathrm{sw}}$ of $G_{5}$. In the integrated run the RMS lateral
+error under MPC was \num{0.147}, \num{0.148} and \SI{0.142}{\meter} in the three
+laps and \SI{0.129}{\meter} in the run-out, where the largest $|e_{y}|$ was
+\SI{0.437}{\meter}; Supplementary Figure S3 gives the lap speeds. The
+comparison run left the path where the sweeping bend at the top of the circuit
+joins the straight. Within \SI{5}{\second} of the departure the vehicle was
+\SI{26.8}{\meter} from the path; it came to rest \SI{9.7}{\meter} from the path
+at $t=\SI{395.8}{\second}$ and stood there until the collision ended the run.
+
+\subsection{From identification to reference}
+Supplementary Table S4 lists the six sets the integrated run admitted. Accepted
+sets arrived every \SIrange{76}{78}{\second} of wall time. All six were
+understeering ($l_{f}C_{\alpha,f}<l_{r}C_{\alpha,r}$), so the critical-speed cap
+of Eq.~\eqref{eq:vcrit} never bound. The identified peak factor $\hat D=a_{P}/g$, identical on both axles, fell
+monotonically from \num{1.006} to \num{0.514} while the plant fell from
+\num{0.644} to \num{0.375}; after the first set it stayed
+\SIrange{26}{37}{\percent} above the plant friction at the moment of admission.
+Supplementary Figure S4 shows the same series on the identifier's simulation
+clock for both configurations.
+
+Figure~\ref{fig:budget} shows what the MPC made of these inputs. Across the
+\num{114} re-cuts that followed the first admission, the grip ceiling $a_{c}$
+ranged from \num{1.07} to \num{1.68} times the plant's $\mu g$. The
+binding-axle factor $\chi$ was \num{0.84} at every re-cut, and the
+uncertainty-tightened utilisation $u$ ranged from \num{0.64} to \num{0.75}. The
+fast estimate was live at \num{102} of the re-cuts, and its ratio $r_{\mu}$
+ranged over \numrange{0.67}{1.20}, reaching the upper clamp near
+$t=\SI{172}{\second}$ and again from $t=\SI{397}{\second}$. The shape factor
+$u_{s}$ equalled $u_{0}$ at every re-cut, because every identified tire peaked
+at a smaller slip angle than the startup tire. The reference peak demand fell
+from \num{4.98} to \SI{2.92}{\meter\per\second\squared}. The lateral cap stayed
+below the plant's $\mu g$ at every re-cut but one: at $t=\SI{402.0}{\second}$,
+with $r_{\mu}$ on its upper clamp and $u=\num{0.71}$, the cap rose to
+\SI{4.12}{\meter\per\second\squared}, \num{1.003} times the plant, and bound
+the reference. With the plant still decaying, $\rho_{\mathrm{ref}}$ stayed above
+one until the next re-cut at $t=\SI{403.0}{\second}$ and peaked at \num{1.005},
+the largest value of the run; the vehicle stayed on the path.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/grip_budget_timeseries_by_scenario_decay_mu.pdf}
+\caption{Grip ceiling $a_{c}$, lateral cap $a_{\mathrm{lat}}$ of
+Eq.~\eqref{eq:limits} and peak lateral demand of the reference, against the
+plant's $\mu g$, reconstructed from the MPC's re-cut log. Top: \oursarm{};
+bottom: \basearm{}. The commanded schedule and the run clock start within a
+few seconds of each other.}
+\label{fig:budget}
+\end{figure}
+
+In the comparison run the first admitted set carried $D=2.0$ on both axles, a
+ceiling of \SI{19.62}{\meter\per\second\squared}, \num{3.06} times the plant at
+admission. Its tire was soft enough for the shape factor to act, lowering
+$u_{s}$ from \num{0.75} to \num{0.47}, but $\chi u a_{c}$ still exceeded the
+operator cap, so the lateral cap stayed at \SI{6.5}{\meter\per\second\squared}.
+The next five sets were rejected, and the reference kept the raceline's peak of
+\SI{4.98}{\meter\per\second\squared}. $\rho_{\mathrm{ref}}$ exceeded one from
+$t=\SI{274.8}{\second}$, and at the departure the reference was asking for
+$\rho_{\mathrm{ref}}=\num{1.18}$ of the plant's friction. The second admitted
+set, at $t=\SI{399.0}{\second}$, again carried $D=2.0$, \num{4.68} times the
+plant; it lowered $u_{s}$ to \num{0.33} and the lateral cap to
+\SI{5.47}{\meter\per\second\squared}, still above the raceline's peak, so no
+waypoint was slowed at any point of the run. The five rejected sets carried
+$C_{f}$ on the identifier's upper bound of \num{2.2}, whose single-precision
+value exceeds the manager's double-precision bound by $4.8\times10^{-8}$.
+
+\subsection{Computational cost}
+Under MPC the integrated run's QP assembly and solve took
+\SI{0.367}{\milli\second} on average, with median \SI{0.338}{\milli\second},
+95th and 99th percentiles of \num{0.595} and \SI{0.742}{\milli\second} and a
+maximum of \SI{1.758}{\milli\second} over \num{26059} samples, against the
+\SI{50}{\milli\second} control period. The comparison run averaged
+\SI{0.502}{\milli\second}, with a maximum of \SI{2.327}{\milli\second}: its mean
+was \SI{0.382}{\milli\second} before the departure and
+\SI{0.839}{\milli\second} after it, when the vehicle was far from the path. The
+measurement excludes the finite-difference linearisation and the steady-state
+solves, which are not timed separately.
+
+\subsection{Controller ablation}
+\label{subsec:resablation}
+Table~\ref{tab:ablation} gives the outcome of the seven ablation runs, with the
+integrated run for reference, and Figure~\ref{fig:ablrho} shows
+$\rho_{\mathrm{ref}}$ over each run. Five arms completed their three timed laps
+and the run-out without leaving the track. The arm without uncertainty
+tightening completed its three timed laps and left the track \SI{7.4}{\second}
+into the run-out, at $t=\SI{502.0}{\second}$, with the plant's friction held at
+\num{0.35}. The arm without a grip budget left the track in its third lap, at
+$t=\SI{385.9}{\second}$, when the plant's friction was \num{0.43}, and its run
+ended on a collision with a horizontal impulse of \SI{1335}{\newton\second}.
+Before these departures every arm tracked at \SIrange{0.138}{0.167}{\meter} RMS
+lateral error, so tracking accuracy before a departure did not predict it. The
+full-budget arm agreed with the integrated run in tracking (\SI{0.138}{\meter}
+against \SI{0.142}{\meter} RMS), but its largest $\rho_{\mathrm{ref}}$ was
+\num{0.98} rather than \num{1.005}; differences of that size are within the
+run-to-run spread. Wall-clock lap times of these two runs differed by
+\SIrange{0.7}{2.6}{\second} per lap, so lap times are not compared across arms.
+
+\begin{table*}[tbp]
+\caption{Controller ablation on the decaying surface, one run per arm.
+Statistics cover the MPC phase up to the first sample with
+$|e_{y}|>\SI{1}{\meter}$, or the whole run when there is none;
+$\rho_{\mathrm{ref}}$ is held between re-cuts, and $t_{\rho>1}$ is the time for
+which it exceeded one. The first row is the integrated run of
+Table~\ref{tab:summary}, whose configuration the full-budget arm repeats.}
+\label{tab:ablation}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Arm & Timed & Left track & $\mu$ at & RMS $e_{y}$ & max & $t_{\rho>1}$ & min $a_{\mathrm{lat}}$ & RMS $\dot\delta$ & mean $v_{x}$\\
+ & laps & at [\si{\second}] & departure & [\si{\meter}] & $\rho_{\mathrm{ref}}$ & [\si{\second}] & [\si{\meter\per\second\squared}] & [\si{\radian\per\second}] & [\si{\meter\per\second}]\\
+\midrule
+Integrated run & 3 & -- & -- & 0.142 & 1.005 & 1.0 & 2.58 & 0.042 & 20.83\\
+\midrule
+Full budget & 3 & -- & -- & 0.138 & 0.98 & 0 & 2.01 & 0.040 & 20.24\\
+No fast friction & 3 & -- & -- & 0.146 & 0.98 & 0 & 2.99 & 0.044 & 21.20\\
+No uncertainty tightening & 3 & 502.0 & 0.35 & 0.153 & 1.02 & 11.8 & 2.87 & 0.047 & 21.17\\
+No shape derating & 3 & -- & -- & 0.139 & 0.97 & 0 & 2.52 & 0.044 & 20.78\\
+No binding-axle factor & 3 & -- & -- & 0.154 & 1.08 & 65.7 & 3.42 & 0.050 & 21.50\\
+No friction ellipse & 3 & -- & -- & 0.147 & 0.93 & 0 & 2.49 & 0.045 & 20.98\\
+No grip budget & 2 & 385.9 & 0.43 & 0.167 & 1.18 & 111.1 & 6.50 & 0.053 & 21.70\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/ablation_rho_ref.pdf}
+\caption{Reference use of the plant's friction, $\rho_{\mathrm{ref}}$ of
+Eq.~\eqref{eq:rho}, under MPC in the seven ablation runs, up to the first
+sample with $|e_{y}|>\SI{1}{\meter}$ (crosses). The dashed line marks a
+reference that asks for all of the plant's friction. The flat segments after
+$t\approx\SI{490}{\second}$ are the run-out, on a surface held constant.}
+\label{fig:ablrho}
+\end{figure}
+
+The tightening mattered because the fast ratio can rise. In every arm with a
+fast estimate, $r_{\mu}$ reached its upper clamp of \num{1.2} at least once,
+which raises the ceiling \SI{20}{\percent} above the admitted set's own value.
+In the full-budget arm the tightening lowered $u$ to \num{0.69} during the
+excursion near $t=\SI{405}{\second}$, and $\rho_{\mathrm{ref}}$ peaked at
+\num{0.98}; in the integrated run the same excursion, at $u=\num{0.71}$, took it
+to \num{1.005} for \SI{1.0}{\second}. Without tightening, $u$ stayed at
+$u_{0}=\num{0.75}$ and $\rho_{\mathrm{ref}}$ exceeded one during the same
+excursion, from \SIrange{401}{403}{\second}. After the last set was admitted,
+$r_{\mu}$ rose again from \num{0.90} to \num{1.09} within \SI{6}{\second}, the
+lateral cap rose from \num{2.87} to \SI{3.49}{\meter\per\second\squared}
+against a plant $\mu g$ of \SI{3.47}{\meter\per\second\squared}, and the
+vehicle left the track \SI{9.8}{\second} after $\rho_{\mathrm{ref}}$ crossed
+one, at $\rho_{\mathrm{ref}}=\num{1.006}$.
+
+Removing the fast estimate removed both its upward excursions and the
+tightening. That arm stayed on the track and re-cut its reference \num{13}
+times, against \numrange{94}{117} times in the other arms with a budget, because
+only an admission changed its budget; between admissions its
+$\rho_{\mathrm{ref}}$ rose with the plant's decay, to \num{0.98}. Without the
+binding-axle factor, $\chi=1$ raised the lateral cap by \SI{19}{\percent}. The
+reference then exceeded the plant's friction for \SI{65.7}{\second} in total,
+including an interval of \SI{45}{\second} from $t=\SI{350.5}{\second}$, and
+reached $\rho_{\mathrm{ref}}=\num{1.08}$, yet the vehicle stayed on the track.
+$\rho_{\mathrm{ref}}$ is the peak over the whole reference, so a value above one
+means that some corner asks for more than the plant holds, not that the vehicle
+is in that corner, and no single threshold of $\rho_{\mathrm{ref}}$ separates
+the arms that left the track (\num{1.006} and \num{1.18}) from those that did
+not (up to \num{1.08}). The shape factor equalled $u_{0}$ at every re-cut of
+every arm, so that arm is a further repeat of the full budget, at
+\SI{0.139}{\meter} RMS and $\rho_{\mathrm{ref}}\le\num{0.97}$. Removing the
+friction ellipse changes only the longitudinal limits and left the lateral
+statistics within the same spread.
+
+The arm without a grip budget separates the two causes that the comparison run
+left open. Its prediction model carried the identified tires, but its reference
+was cut only by the operator caps and kept its peak demand of
+\SI{4.98}{\meter\per\second\squared}. $\rho_{\mathrm{ref}}$ exceeded one from
+$t=\SI{274.8}{\second}$, and the vehicle left the track at
+$t=\SI{385.9}{\second}$ and $\rho_{\mathrm{ref}}=\num{1.18}$. The comparison
+run, whose reference was never cut either but whose prediction model overstated
+the tire, left \SI{1.1}{\second} earlier, at the same $\rho_{\mathrm{ref}}$ and
+plant friction of \num{0.43}, at a different point of the lap.
+
+% === 9. DISCUSSION ===========================================================
+\section{Discussion}
+\label{sec:discussion}
+
+The integrated run stayed on the track because its reference was cut to the
+plant's friction or below it, apart from one interval of \SI{1.0}{\second} in
+which it asked for \SI{0.5}{\percent} more. The budget's margin achieved this
+despite the identifier's error: after the first set the identified peak factor
+overstated the plant by \SIrange{26}{37}{\percent}, and the ceiling as a whole
+by up to \SI{68}{\percent}, and the product $u\chi$, between \num{0.54} and
+\num{0.63} over the run, absorbed that error. The margin was just sufficient and
+would not have covered an identifier biased by more than roughly
+$1/(u\chi)-1\approx\SI{60}{\percent}$, and the design gives no way of detecting
+such a bias from inside the controller.
+
+The comparison run's model reported a ceiling three times the plant's, an error
+the budget's margin cannot absorb. Its reference therefore kept its full demand
+while the plant's friction fell below it, and the vehicle left the track once
+the reference asked for \SI{18}{\percent} more friction than the plant had.
+The two runs tracked equally well up to that point, so accuracy in the nominal
+regime did not predict the outcome; the runs differed in whether the model's
+change of grip reached the reference. The no-grip-budget arm, with the
+identified tires in its prediction model and an uncut reference, left at the
+same $\rho_{\mathrm{ref}}$ and plant friction. With one run per arm, this
+indicates that the uncut reference alone accounts for the departure on this
+schedule, and that the overstated tire in the prediction model did not
+measurably change when the vehicle left the track.
+
+Among the individual terms, the uncertainty tightening was necessary only
+because the fast friction ratio can rise. The ratio is referenced to the set it
+follows, so it can report a change of the surface since that set was fitted but
+cannot correct the set's own level error. Without the fast estimate, neither the
+excursions nor the tightening occurred and the vehicle stayed on the track, so
+on a slow decay the fast channel contributed a risk that the tightening then
+removed; its intended benefit, a faster response to a step change of friction,
+was not tested. The binding-axle factor acted as a fixed \SI{16}{\percent}
+derating, because the identified axles carried the same $\hat D$, and the shape
+factor acted only on the comparison run's soft, saturated tire.
+
+Relative to friction-adaptive nonlinear
+MPC,\cite{berntorp2020trajectory,vaskov2024friction} the design trades direct
+access to the friction limit for a QP whose cost does not change with the model,
+here below \SI{2.4}{\milli\second} in every sample of both runs. Placing the
+friction knowledge in the reference lets any tracking controller be used, but it
+leaves the vehicle's actual lateral demand unconstrained, including the part
+generated by tracking error. Envelope-constrained
+MPC\cite{beal2013model,brown2017safe} bounds that demand directly and could be
+combined with the budget, at the price of state constraints whose bounds would
+themselves depend on the identified friction. For vehicle applications, the
+results suggest that a model-admission protocol with acknowledgements from the
+consumer is inexpensive and keeps the controller from driving on a model it has
+not checked, but that a plausibility box alone is a weak check: it rejected sets
+for a numerical-precision reason and accepted a set whose peak factor was three
+times the plant's. The margin between an identified grip ceiling and what the
+reference may use has to be sized against the identifier's bias and transport
+lag, which here were larger than the uncertainty the fast estimate reported.
+
+\subsection{Limitations}
+\label{sec:limitations}
+One run was made per configuration, apart from the full budget, which was run
+twice. CARLA and the QP solver are not bitwise deterministic, so no confidence
+interval can be attached to the results, and the two runs of the full budget
+differ by as much as several ablation arms do; only the departures and the
+intervals of more than a second with $\rho_{\mathrm{ref}}>1$ exceed that spread.
+Only one friction schedule was tested, a slow linear decay; step changes and
+recovering friction were not. The evaluation is simulation only, CARLA's PhysX
+tire saturates without a descending branch, simulation fidelity limits the
+transfer of motion-control results to hardware,\cite{simfidelity2026} and
+$I_{z}$ is assumed. The shape factor never acted with an identified set and the
+binding-axle factor was constant, so neither was tested as a varying term. The
+MPC's health test checks only the freshness and success of its solves, so the
+manager kept the MPC in control for \SI{113.8}{\second} after the comparison run
+had left the track. The identifier published a set every
+\SIrange{76}{78}{\second}, several times its configured \SI{30}{\second}
+interval, which adds a transport lag the budget has to cover. No stability or
+recursive-feasibility result is given for the switched, adapting closed loop.
+Supplementary Section S4 lists further implementation-level limitations.
+
+% === 10. CONCLUSION ==========================================================
+\section{Conclusions}
+\label{sec:conclusion}
+
+An on-track tire identifier, a supervisory controller manager and an LTV-MPC
+path tracker were integrated on a full-scale simulated vehicle and evaluated on
+a surface losing half its friction under the moving vehicle. The manager hands
+control to the MPC only after the MPC has admitted an identified set, and the
+MPC expresses the identified grip through a budget that cuts the reference's
+limits while its QP stays fixed. The integrated stack completed three laps at
+\SI{0.142}{\meter} RMS lateral error with sub-\SI{2}{\milli\second} solves, and
+its reference asked for more than the plant's friction only once, by
+\SI{0.5}{\percent} for \SI{1}{\second}. A configuration whose identifier
+saturated left the track at the same time and plant friction as a run without
+the grip budget, so the vehicle stayed on the track because the model's change
+of grip reached the reference. A single-run ablation found that the vehicle also
+left the track without the uncertainty tightening. Repeated runs of the
+ablation, step friction schedules, a bias-aware sizing of the margin $u\chi$
+and transfer to a physical vehicle are the next steps.
+
+% === BACK MATTER =============================================================
+\begin{sm}
+Supplementary Tables S1--S4, Algorithm S1, Figures S1--S4 and the
+implementation-level limitations of Section S4 are available online.
+\end{sm}
+
+\begin{acks}
+The on-track identification package used here originates from the ForzaETH Race
+Stack and the work of Dikici et al.,\cite{ontrack2025} released under an
+open-source licence.
+\end{acks}
+
+\section*{Author contributions}
+Conceptualization: Ebrahim Abdelghfar, Mohamed Abdelaziz, Sherif Said, Mohamed
+Elshalakani; Methodology, software and investigation: Ebrahim Abdelghfar;
+Writing (original draft): Ebrahim Abdelghfar; Writing (review and editing): all
+authors; Supervision: Mohamed Abdelaziz, Sherif Said, Mohamed Elshalakani. All
+authors read and approved the final manuscript.
+
+\section*{Statements and Declarations}
+
+\subsection*{Ethical considerations}
+Not applicable. All results are obtained in simulation; the study involved no
+human participants, personal data, animals or the operation of a physical
+vehicle, and ethical approval was not required.
+
+\subsection*{Consent to participate}
+Not applicable.
+
+\subsection*{Consent for publication}
+Not applicable.
+
+\subsection*{Declaration of conflicting interest}
+The author(s) declared no potential conflicts of interest with respect to the
+research, authorship, and/or publication of this article.
+
+\subsection*{Funding statement}
+The author(s) received no financial support for the research, authorship,
+and/or publication of this article.
+
+\subsection*{Data availability}
+Every figure and table of the results section is generated from CSV files and
+run logs exported by the benchmark. The scenario definitions, the exported data
+and the figure generators are released in the project repository,
+\url{https://github.com/ebrahimabdelghfar/Ebrahim_Master_Thesis_repo}, together
+with the controller manager, the MPC path tracker and the benchmarking
+packages. The identification package extends the released baseline of Dikici
+et al. (\url{https://github.com/ForzaETH/On-Track-SysID}), and the simulator
+bridge is released at \url{https://github.com/ebrahimabdelghfar/Carla_ASU_Bridge}.
+
+
+\bibliographystyle{SageV}
+\bibliography{references}
+
+\end{document}

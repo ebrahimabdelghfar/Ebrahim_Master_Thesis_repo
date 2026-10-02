@@ -1,0 +1,237 @@
+%%=============================================================================
+%% Supplementary material for the Part D manuscript (main.tex). Holds the
+%% tables, the algorithm, the figures and the limitations that main.tex
+%% condensed for length.
+%%
+%% Build: ./build.sh
+%%=============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=25mm]{geometry}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{url}
+\usepackage{float}
+\usepackage[super,sort&compress,comma]{natbib}
+
+\input{units}
+
+\newcommand{\oursarm}{\texttt{Excitation-\allowbreak S4D-\allowbreak Pinn}}
+\newcommand{\basearm}{\texttt{Baseline-\allowbreak NN-\allowbreak MSE}}
+
+\newfloat{algorithm}{tbp}{loa}
+\floatname{algorithm}{Algorithm}
+\newcommand{\algline}[2]{\makebox[1.8em][r]{\scriptsize#1:}\ \ #2\par}
+\newcommand{\algin}[1]{\hspace*{#1em}}
+
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
+\renewcommand{\thesection}{S\arabic{section}}
+
+\title{Supplementary material for ``Supervised integration of on-track tire
+identification with a grip-aware model predictive path-tracking controller: a
+full-scale simulation study''}
+\author{Ebrahim Abdelghfar, Mohamed Abdelaziz, Sherif Said and Mohamed Elshalakani}
+\date{}
+
+\begin{document}
+\maketitle
+
+Equation, section, table and figure numbers without the prefix S refer to the
+main manuscript.
+
+\section{Literature and status of the system's elements}
+
+Table~\ref{tab:litmatrix} summarises the methods reviewed in the related-work
+section, their strengths and limitations, and their relation to this work. The
+methods closest in objective are the friction-adaptive nonlinear MPCs; they
+place the friction estimate inside the optimisation, while this work keeps a
+linear time-varying quadratic program and moves the friction knowledge into the
+reference.
+
+\begin{table}[H]
+\caption{Literature matrix: representative methods, their strengths and
+limitations, and their relation to this work.}
+\label{tab:litmatrix}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.6cm}p{2.3cm}p{3.0cm}p{3.0cm}p{3.2cm}@{}}
+\toprule
+Class & Works & Strength & Limitation & Relevance here\\
+\midrule
+Geometric tracking & \cite{coulter1992implementation,snider2009automatic} & Model-free, robust at low speed & Ignores tire dynamics & Bootstrap and fallback controller\\
+LTV/nonlinear MPC & \cite{falcone2007predictive,kong2015kinematic,liniger2015} & Constraint handling, preview & Fixed tire model & Base of the tracking controller\\
+Envelope MPC & \cite{beal2013model,brown2017safe} & Stability envelope as constraints & Needs known friction & Grip limits enter the reference instead\\
+Robust/tube MPC & \cite{mayne2005robust,wischnewski2023tube} & Guarantees under bounded error & Conservative, needs error bounds & No guarantee claimed here\\
+Adaptive MPC & \cite{lorenzen2019robust,adetola2011robust} & Online model update with feasibility & Parametric structure, cost & Model update is external here\\
+Learning-based MPC & \cite{kabzan2019lbmpc,hewing2020cautious,rosolia2020learning} & Learns model error & Data and compute demand & Alternative adaptation route\\
+Friction-adaptive NMPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside prediction & NMPC cost & Closest objective; different mechanism\\
+On-track identification & \cite{ontrack2025} & Physical tire model from driving data & Integration left to user & Source of the identified model\\
+Supervisory switching & \cite{morse1996supervisory,hespanha2003hysteresis,liberzon2003switching} & Stability of switched loops & Controller family assumed fixed & Basis of the manager's design\\
+Bumpless transfer & \cite{hanus1987conditioning} & Continuous command at switch & Linear setting & Speed-blending handover\\
+Reference governors & \cite{garone2017reference} & Constraints via reference & Needs a constraint model & Closest analogue of the grip budget\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:status} classifies every element of the system. ``Adopted''
+marks methods taken from prior work, ``engineering'' marks implementation
+choices without a scientific claim, ``improvement'' marks changes that fix a
+measured defect, and ``contribution'' marks what the manuscript claims.
+
+\begin{table}[H]
+\caption{Status of each element of the system.}
+\label{tab:status}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{6.4cm}p{2.4cm}p{5.6cm}@{}}
+\toprule
+Element & Status & Source or evidence\\
+\midrule
+Dynamic single-track model, Magic Formula, friction ellipse & Established & \cite{rajamani2012,pacejka2012book}\\
+LTV-MPC with one QP per sample & Adopted & \cite{falcone2007predictive,diehl2005realtime}\\
+acados OCP-QP with partial-condensing HPIPM & Adopted & \cite{acados2022,hpipm2020}\\
+Pure pursuit bootstrap controller & Adopted & \cite{coulter1992implementation}\\
+Residual identification and rollout Pacejka fit & Adopted and extended & \cite{ontrack2025}; on-track identifier subsection\\
+Linearisation about the steady-state cornering equilibrium & Engineering & Discretisation and linearisation subsection\\
+Stiffness-sized RK4 substeps, latency roll-forward & Engineering & Discretisation and latency subsections\\
+Online drivetrain-lag estimate & Improvement & Latency and drivetrain compensation subsection\\
+Critical-speed cap in place of rejection & Improvement & Admission at the MPC subsection\\
+Binding-axle ceiling with load transfer & Improvement & Grip budget subsection\\
+Manager FSM with admission-conditioned handover & Contribution 1 & Controller manager section\\
+Grip budget mapping identified quantities to reference limits & Contribution 2 & Grip budget subsection\\
+Decaying-surface evaluation and ablation & Contribution 3 & Simulation study and results sections\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Interfaces and the manager's tick}
+
+Table~\ref{tab:interfaces} lists the interfaces between identification and
+control. The manager runs a \SI{50}{\hertz} timer on a multi-threaded executor,
+with the identifier-facing service and the MPC-facing client in separate
+reentrant callback groups. The MPC's parameter service is also served on a
+reentrant group, with the tire model protected by a mutex.
+
+\begin{table}[H]
+\caption{Interfaces between identification and control. All service messages
+carry the eight coefficients $[B_{f},C_{f},D_{f},E_{f},B_{r},C_{r},D_{r},E_{r}]$
+and return a Boolean acknowledgement.}
+\label{tab:interfaces}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllp{4.6cm}@{}}
+\toprule
+Name & Kind & Direction & Content\\
+\midrule
+\texttt{sysid/update\_params} & service & identifier $\to$ manager & coefficient set; ack means stored\\
+\texttt{mpc/update\_params} & service & manager $\to$ MPC & coefficient set; ack means applied\\
+\texttt{sysid/friction} & topic, latched & identifier $\to$ MPC & $\hat\mu$, $\sigma_{\mu}$, validity flag\\
+\texttt{/mpc/status} & topic & MPC $\to$ manager & solver status, solve time\\
+\texttt{pp\_state}, \texttt{pp\_health} & topics & PP $\to$ manager & readiness and odometry freshness\\
+\texttt{Start\_Working\_pp}, \texttt{\_mpc} & topics & manager $\to$ trackers & enable flags\\
+\texttt{/drive} & topic & manager $\to$ bridge & steering angle and speed command\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Algorithm~\ref{alg:acm} gives one tick of the manager. The convergence measure
+used by $G_{6}$ is the mean of the last $n_{c}$ backward differences of the
+lateral error,
+\begin{equation}
+\bar{\dot e}_{y}=\frac{1}{n_{c}}\sum_{j=0}^{n_{c}-1}\frac{e_{y,k-j}-e_{y,k-j-1}}{t_{k-j}-t_{k-j-1}}.
+\label{eq:conv}
+\end{equation}
+
+\begin{algorithm}[H]
+\caption{One tick of the controller manager at $f_{\mathrm{ctrl}}$.}
+\label{alg:acm}
+\footnotesize
+\algline{1}{update $e_{y}$, $e_{\psi}$, $\bar\kappa$; append to the window of Eq.~\eqref{eq:conv}}
+\algline{2}{\textbf{if} state $=$ \texttt{RUNNING\_PP} \textbf{and} PP unhealthy \textbf{then} state $\gets$ \texttt{EMERGENCY\_HALT}}
+\algline{3}{\textbf{if} state $\in\{$\texttt{RUNNING\_PP}, \texttt{RUNNING\_MPC}$\}$ \textbf{then}}
+\algline{4}{\algin{1}\textbf{if} an MPC ack for version $k$ is pending \textbf{then} $k_{\mathrm{fwd}}\gets k$; \textbf{if} state $=$ \texttt{RUNNING\_PP}: freeze $v_{\mathrm{frz}}$, begin switch}
+\algline{5}{\algin{1}\textbf{else if} no request in flight \textbf{and} $k_{\mathrm{stored}}\neq k_{\mathrm{fwd}}$ \textbf{and} (state $=$ \texttt{RUNNING\_MPC} \textbf{or} $G_{1..6}$) \textbf{then}}
+\algline{6}{\algin{2}send the stored set to \texttt{mpc/update\_params} asynchronously}
+\algline{7}{\textbf{if} state is a switching state \textbf{then} abort, complete or wait as in the state machine}
+\algline{8}{\textbf{if} state $=$ \texttt{RUNNING\_MPC} \textbf{and} MPC unhealthy \textbf{then} begin switch to PP if PP healthy, else halt}
+\algline{9}{compose the output by the speed blend or from the active controller; apply the deceleration limiter}
+\algline{10}{publish \texttt{/drive}, the enable flags and the state}
+\end{algorithm}
+
+\section{Additional result figures}
+
+Figure~\ref{fig:fsmtime} shows the manager's state over each of the two main
+runs. Each run passed through the same four states once, with no fall-back and
+no emergency halt. In the comparison run the manager stayed in
+\texttt{RUNNING\_MPC} between the departure and the collision, because the MPC
+kept solving.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/fsm_timeline_decay_mu.pdf}
+\caption{Active state of the controller manager over each run. Top:
+\oursarm{}; bottom: \basearm{}, where the dotted line marks the first sample
+with $|e_{y}|>\SI{1}{\meter}$ and the dash-dotted line the collision that
+ended the run.}
+\label{fig:fsmtime}
+\end{figure}
+
+Figure~\ref{fig:lapspeed} colours the paths of the integrated run by
+longitudinal speed. The first lap averaged \SI{17.6}{\meter\per\second},
+because pure pursuit drove its first part at a fixed
+\SI{11}{\meter\per\second} before the handover. Under MPC the later laps
+averaged \num{21.2}, \num{20.2} and \SI{20.1}{\meter\per\second}, and each
+reached \SI{27.8}{\meter\per\second} on the straights.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/laps_speed_decay_mu.pdf}
+\caption{Driven path per lap of \oursarm{}, coloured by longitudinal speed
+$v_{x}$, with the raceline dashed. Each title gives the lap's mean speed.}
+\label{fig:lapspeed}
+\end{figure}
+
+Figure~\ref{fig:mu} shows the identified peak factor against the plant's
+effective friction on the identifier's simulation clock. In the integrated run
+the identified peak factor fell from \num{1.006} to \num{0.514} while the plant
+fell from \num{0.644} to \num{0.375}. In the comparison run the peak factor
+stayed on its upper bound $D=2$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/mu_timeseries_by_scenario_decay_mu.pdf}
+\caption{Identified peak factor $D$ against the plant's effective friction on
+the identifier's simulation clock, per axle. Top: \oursarm{}; bottom:
+\basearm{}, whose $D$ stays on its upper bound.}
+\label{fig:mu}
+\end{figure}
+
+\section{Implementation-level limitations}
+
+\begin{enumerate}
+\item The fast friction ratio is referenced to the latest set and cannot
+correct that set's level error.
+\item The manager's box check compares single-precision coefficients with
+double-precision bounds, which rejects a coefficient exactly on its upper bound.
+A retry-period parameter declared in the manager is not used, so a rejected
+forward is resent on every tick; no MPC rejection occurred in these runs.
+\item A fall-back or halt on a tracking-error limit was not implemented.
+\item Arming condition $G_{6}$ tests the signed trend of $e_{y}$, which a
+lateral error growing in the negative direction also satisfies.
+\item The reported solve time excludes linearisation and steady-state solves;
+the total controller latency per cycle was not measured.
+\end{enumerate}
+
+\bibliographystyle{SageV}
+\bibliography{references}
+
+\end{document}
