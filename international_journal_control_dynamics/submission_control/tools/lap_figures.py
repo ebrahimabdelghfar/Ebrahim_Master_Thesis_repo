@@ -21,7 +21,8 @@ plt.rcParams.update({'font.size': 8})
 def load(run):
     c = list(csv.DictReader(open(R / f'graphs/control/{run}/raw/controller.csv')))
     f = lambda k: np.array([float(r[k]) for r in c])
-    return dict(t=f('t_run_s'), x=f('pos_x_m'), y=f('pos_y_m'), ey=f('e_y_m'), lap=f('lap_idx').astype(int),
+    return dict(t=f('t_run_s'), x=f('pos_x_m'), y=f('pos_y_m'), ey=f('e_y_m'), v=f('v_x_mps'),
+                lap=f('lap_idx').astype(int),
                 state=np.array([r['state'] for r in c]))
 
 
@@ -86,3 +87,22 @@ for ax, (run, name) in zip(axes, RUNS):
 axes[-1].set_xlabel('Run time $t$ [s]')
 fig.tight_layout()
 fig.savefig(OUT / 'fsm_timeline_decay_mu.pdf')
+
+d = data[RUNS[0][0]]
+laps = sorted(set(d['lap']) - {0})
+norm = plt.Normalize(np.floor(d['v'][d['lap'] > 0].min()), np.ceil(d['v'].max()))
+fig, axes = plt.subplots(1, len(laps), figsize=(7.0, 2.4))
+for ax, lap in zip(axes, laps):
+    m = d['lap'] == lap
+    pts = np.column_stack([d['x'][m], d['y'][m]])
+    ax.plot(*track.T, color='0.6', linewidth=0.6, linestyle='--', zorder=1)
+    lines = LineCollection(np.stack([pts[:-1], pts[1:]], axis=1), cmap='plasma', norm=norm,
+                           linewidths=1.6, zorder=2)
+    lines.set_array(d['v'][m][:-1])
+    ax.add_collection(lines)
+    ax.set_aspect('equal')
+    ax.set_xticks([]); ax.set_yticks([])
+    name = 'Run-out' if lap == 4 else f'Lap {lap}'
+    ax.set_title(f'{name}, mean {d["v"][m].mean():.1f} m/s', fontsize=8)
+fig.colorbar(lines, ax=axes, fraction=0.025, pad=0.02, label='$v_x$ [m/s]')
+fig.savefig(OUT / 'laps_speed_decay_mu.pdf', bbox_inches='tight')

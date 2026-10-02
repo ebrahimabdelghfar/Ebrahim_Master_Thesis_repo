@@ -1208,6 +1208,22 @@ in the integrated run and two in the comparison run, all in the first seconds
 at reference speeds of at most \SI{1}{\meter\per\second}, where the arming
 condition $G_{2}$ keeps it from driving.
 
+Figure~\ref{fig:handover} shows both handovers from \SI{3}{\second} before
+the switch to \SI{5}{\second} after it. The vehicle speed follows the ramp
+with a lag, and neither the steering command nor the lateral error steps at
+the switch. In the \SI{5}{\second} after the switch started, $|e_{y}|$ stayed
+below \SI{0.063}{\meter} and $|\delta|$ below \SI{0.002}{\radian} in both runs.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/handover_decay_mu.pdf}
+\caption{Commanded and measured speed, steering command and lateral error
+around the handover, with the supervisor state shaded. Left: \oursarm{};
+right: \basearm{}. Time is measured from the start of
+\texttt{SWITCHING\_TO\_MPC}.}
+\label{fig:handover}
+\end{figure}
+
 \subsection{Tracking accuracy and control smoothness}
 Figure~\ref{fig:panels} shows the two runs over time and
 Table~\ref{tab:tracking} gives the MPC-phase statistics. Over the whole run the
@@ -1223,8 +1239,8 @@ trend while the grip halved.
 \centering
 \includegraphics[width=\textwidth]{Figures/control_timeseries_panels_by_scenario_decay_mu.pdf}
 \caption{Lateral error, heading error, speed and MPC solve time over both runs,
-with the active supervisor state shaded. Top row: \oursarm{}; bottom row:
-\basearm{}, whose run ends at the dashed marker.}
+with the active supervisor state shaded. Left column: \oursarm{}; right column:
+\basearm{}, whose run ends at the dash-dotted marker.}
 \label{fig:panels}
 \end{figure}
 
@@ -1280,6 +1296,21 @@ until the collision ended the run.
 state of the controller manager. Top: \oursarm{}, three timed laps and the
 run-out; bottom: \basearm{}, whose third lap ends at the collision.}
 \label{fig:laps}
+\end{figure}
+
+Figure~\ref{fig:lapspeed} colours the same paths of the integrated run by
+longitudinal speed. The first lap averaged \SI{17.6}{\meter\per\second},
+because pure pursuit drove its first part at a fixed
+\SI{11}{\meter\per\second} before the handover. Under MPC the later laps
+averaged \num{21.2}, \num{20.2} and \SI{20.1}{\meter\per\second}, and each
+reached \SI{27.8}{\meter\per\second} on the straights.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figures/laps_speed_decay_mu.pdf}
+\caption{Driven path per lap of \oursarm{}, coloured by longitudinal speed
+$v_{x}$, with the raceline dashed. Each title gives the lap's mean speed.}
+\label{fig:lapspeed}
 \end{figure}
 
 \subsection{From identification to reference}

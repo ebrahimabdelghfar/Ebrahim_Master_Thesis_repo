@@ -28,6 +28,8 @@ figures from `graphs/cmp_ours_vs_baseline_decay_mu/` (suffixed `_decay_mu`) and 
 from `paper_short/figures/`. The grip-budget figure is produced by
 `benchmark_runner/compare_scenarios.py`, which parses each run's `adaptive_stack.log`
 through `benchmark_runner/grip_budget_log.py`.
+`tools/control_panels.py` renders the control-signal and handover figures from the two runs' `controller.csv`.
+`tools/mu_panels.py` renders the friction figure from the two runs' `friction_mu_timeseries.csv`.
 `tools/ablation_rho.py` renders the ablation figure (`Figures/ablation_rho_ref.pdf`) from the
 `abl-*` runs, and `tools/paper_numbers.py` derives every Results number, the ablation
 table included.
