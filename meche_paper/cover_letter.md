@@ -5,8 +5,7 @@ DD-Month-2026
 To the Editor-in-Chief  
 *Proceedings of the Institution of Mechanical Engineers, Part D: Journal of Automobile Engineering*
 
-**Manuscript:** Supervised integration of on-track tire identification with a
-grip-aware model predictive path-tracking controller: a full-scale simulation study  
+**Manuscript:** Grip-aware model predictive path tracking with supervised on-track tire identification under decaying road friction  
 **Article type:** Original Research Article
 
 Dear Editor-in-Chief,
@@ -54,14 +53,19 @@ states the limitations of single runs per configuration.
 We believe the work fits the journal's scope in vehicle dynamics, chassis and
 path-tracking control, tire–road friction and automated vehicles.
 
-The main text is about 6,500 words with 8 figures and 4 tables, which exceeds
-the journal's usual 5,000 words and 10 illustrations. The controller, its
-admission protocol and the grip budget each need their equations for the
-results to be reproducible, and the evaluation reports one integrated run, one
-comparison run and seven ablation runs. To limit the length, the literature
-matrix, the interface list, the manager's tick algorithm, three secondary
-result figures and the implementation-level limitations are in the
-supplementary material.
+The main text has 7 figures and 3 tables, within the journal's 10
+illustrations, and about 6,600 words, which exceeds the usual 5,000. The
+controller, its admission protocol and the grip budget each need their
+equations for the results to be reproducible, and the evaluation reports one
+integrated run, one comparison run and seven ablation runs. To limit the
+length, the literature matrix, the interface list, the manager's tick
+algorithm, the table of admitted tire sets, four secondary result figures and
+the implementation-level limitations are in the supplementary material.
+
+The authors used Claude Opus 5.5 (Anthropic), a generative AI tool, to condense,
+edit and format the manuscript text and to convert it to the journal's LaTeX
+template, as stated in the Acknowledgements. The authors reviewed and verified
+all of its output and take full responsibility for the content.
 
 All results are obtained in simulation. The scenario definitions, the exported
 result data, the figure generators and the source code are released, as stated

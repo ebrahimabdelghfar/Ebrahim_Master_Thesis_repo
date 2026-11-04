@@ -40,7 +40,7 @@
 
 \runninghead{Abdelghfar et al.}
 
-\title{Supervised integration of on-track tire identification with a grip-aware model predictive path-tracking controller: a full-scale simulation study}
+\title{Grip-aware model predictive path tracking with supervised on-track tire identification under decaying road friction}
 
 \author{Ebrahim Abdelghfar\affilnum{1,2}, Mohamed Abdelaziz\affilnum{1,2}, Sherif Said\affilnum{3} and Mohamed Elshalakani\affilnum{1}}
 
@@ -752,7 +752,7 @@ road-surface factor of \num{0.70}.
 \label{subsec:surface}
 All runs follow a closed \SI{5828.2}{\meter} raceline of \num{2916} waypoints
 generated with a minimum-curvature optimiser,\cite{heilmeier2020,tumracetraj}
-with reference speeds of \SIrange{9.62}{25.78}{\meter\per\second} and a peak
+with reference speeds of \SIrange{9.62}{27.78}{\meter\per\second} and a peak
 lateral demand $\max v_{\mathrm{rl}}^{2}|\kappa|=\SI{4.98}{\meter\per\second\squared}$
 (\SI{0.51}{\g}) (Figure~\ref{fig:raceline}). The speed cap $v_{\max}$ binds on
 the straights. During the run, a schedule node drives the configured wheel
@@ -1227,7 +1227,10 @@ implementation-level limitations of Section S4 are available online.
 \begin{acks}
 The on-track identification package used here originates from the ForzaETH Race
 Stack and the work of Dikici et al.,\cite{ontrack2025} released under an
-open-source licence.
+open-source licence. The authors used Claude Opus 5.5 (Anthropic), a generative
+AI tool, to condense, edit and format the text of this manuscript and to convert
+it to the journal's LaTeX template. The authors reviewed and verified all of the
+tool's output and take full responsibility for the content of this article.
 \end{acks}
 
 \section*{Author contributions}

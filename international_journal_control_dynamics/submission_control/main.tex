@@ -150,25 +150,24 @@
 
 \abstract{A tire model identified while the vehicle drives helps a path-tracking
 controller only if it reaches the controller safely and changes what the
-reference asks of the tires. This paper describes and evaluates such an integration for a full-scale
-Formula Student--class vehicle simulated in CARLA under ROS~2. A supervisory
-controller manager starts the vehicle under pure pursuit, admits identified
-Pacejka coefficient sets through a two-stage acknowledgement, and hands control
-to a linear time-varying model predictive controller only after that controller
-has accepted a set and six arming conditions hold. The predictive controller
-uses the identified tires in its prediction model and in a grip budget that
-shapes the reference from the identified peak friction, a binding-axle ceiling
-under braking, a fast friction estimate with uncertainty tightening and a
-friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
-under the moving vehicle, the integrated stack completed three timed laps at
-0.142 m RMS lateral error, with solve times below 1.8 ms against a 50 ms
-control period, and its reference exceeded the available friction only once,
-by 0.5\% for 1 s. The same controller fed by a saturated identifier left the
-track in its third lap, 110 s after its uncut reference began to exceed the
-plant's friction. In a single-run ablation, the vehicle also left
-the track when the grip budget or its uncertainty tightening was removed, each
-time after the reference had come to demand more friction than the plant
-had.}
+reference asks of the tires. This paper evaluates such an integration on a
+full-scale Formula Student--class vehicle simulated in CARLA under ROS~2. A
+supervisory controller manager starts the vehicle under pure pursuit and hands
+control to a linear time-varying model predictive controller only after it has
+acknowledged an identified Pacejka set and six arming conditions hold. The
+predictive controller uses the identified tires in its prediction model and in
+a grip budget that shapes the reference from the identified peak friction, a
+binding-axle ceiling under braking, a fast friction estimate with uncertainty
+tightening and a friction ellipse. On a surface whose effective friction fell
+from 0.70 to 0.35 under the moving vehicle, the integrated stack completed
+three timed laps at 0.142 m RMS lateral error, solving in under 1.8 ms per
+50 ms period, and its reference exceeded the available friction only once, by
+0.5\% for 1 s. The same controller fed by a saturated identifier left the track
+in its third lap, 110 s after its uncut reference began to exceed the plant's
+friction. A seven-arm ablation of the grip budget ran each arm once. The
+vehicle left the track when the grip budget or its uncertainty tightening was
+removed, each time after the reference demanded more friction than the plant
+had; single runs show that such departures can occur, not how often they do.}
 
 \keywords{Model predictive control, Path tracking, Supervisory control, Tire
 identification, Friction adaptation, Autonomous racing}
@@ -248,166 +247,126 @@ discussion and limitations.
 \section{Related Work and State of the Art}
 \label{sec:related}
 
-\subsection{Path-tracking control}
-Geometric trackers such as pure pursuit~\cite{coulter1992implementation} and
-the Stanley controller need little model knowledge and are robust at moderate
-speed, but their accuracy falls as speed and curvature grow because they ignore
-tire dynamics~\cite{snider2009automatic,paden2016survey}. MPC formulations
-with a kinematic model are adequate at moderate lateral
-acceleration~\cite{kong2015kinematic}; at higher acceleration a dynamic
-single-track model with a nonlinear tire is required. Falcone et
-al.~\cite{falcone2007predictive} compared nonlinear and linear time-varying
-(LTV) MPC for active steering on snow and found the LTV form tractable in real
-time with comparable performance at the limit. Beal and
-Gerdes~\cite{beal2013model} and Brown et al.~\cite{brown2017safe} added
-handling envelopes on yaw rate and sideslip as MPC constraints, and Liniger et
-al.~\cite{liniger2015} demonstrated contouring MPC for racing at small scale.
-These controllers assume that the tire model is known; they do not specify how
-it is obtained or replaced during operation.
+Geometric trackers such as pure pursuit~\cite{coulter1992implementation} need
+little model knowledge, but their accuracy falls as speed and curvature grow
+because they ignore tire dynamics~\cite{snider2009automatic,paden2016survey}.
+MPC with a kinematic model is adequate at moderate lateral
+acceleration~\cite{kong2015kinematic}; nearer the limit it needs a dynamic
+single-track model with a nonlinear tire, and Falcone et
+al.~\cite{falcone2007predictive} found the linear time-varying (LTV) form
+tractable in real time with performance comparable to nonlinear MPC. Handling
+envelopes on yaw rate and sideslip~\cite{beal2013model,brown2017safe} and
+contouring MPC for racing~\cite{liniger2015} build on such models. These
+controllers assume that the tire model is known; they do not specify how it is
+obtained or replaced during operation.
 
-\subsection{Robust, adaptive and learning-based MPC}
-The stability theory of constrained MPC rests on terminal ingredients and
-recursive feasibility~\cite{mayne2000constrained}; tube MPC extends it to
-bounded disturbances by tightening constraints around a nominal
-trajectory~\cite{mayne2005robust}, and has been applied to high-speed
-multi-vehicle racing~\cite{wischnewski2023tube}. Adaptive MPC updates model
-parameters online while preserving robust constraint satisfaction, for example
-through set-membership estimation~\cite{lorenzen2019robust} or parameter
-estimation with a shrinking uncertainty set~\cite{adetola2011robust}.
-Learning-based MPC learns the model error from
-data~\cite{hewing2020learning}: Gaussian-process residuals with uncertainty
-propagation have been used on racing cars at two
-scales~\cite{kabzan2019lbmpc,hewing2020cautious}, and learning MPC improves
-lap by lap from stored trajectories~\cite{rosolia2020learning}. Friction
-adaptation has been embedded directly in nonlinear MPC by selecting tire curves
-from an online stiffness estimate~\cite{berntorp2020trajectory}, by carrying the
-friction estimate's uncertainty through a stochastic
-prediction~\cite{vaskov2024friction}, and by fast model adaptation for
-racing~\cite{llampc2025}. These methods place the adaptation inside the
-optimisation problem, which gives them the most direct access to the friction
-limit and also increases the problem's cost and complexity.
+Tube MPC tightens constraints around a nominal trajectory to handle bounded
+disturbances~\cite{mayne2000constrained,mayne2005robust,wischnewski2023tube},
+and adaptive MPC updates model parameters online while preserving robust
+constraint satisfaction~\cite{lorenzen2019robust,adetola2011robust}.
+Learning-based MPC learns the model error from data~\cite{hewing2020learning},
+with Gaussian-process residuals on racing
+cars~\cite{kabzan2019lbmpc,hewing2020cautious} or from stored trajectories lap
+by lap~\cite{rosolia2020learning}. Friction-adaptive nonlinear MPCs select tire
+curves from an online stiffness estimate~\cite{berntorp2020trajectory}, carry
+the friction estimate's uncertainty through a stochastic
+prediction~\cite{vaskov2024friction}, or adapt the model quickly for
+racing~\cite{llampc2025}. These are the methods closest in objective to this
+work. They place the friction estimate inside the optimisation, which gives
+them direct access to the friction limit at a higher computational cost; this
+work keeps an LTV quadratic program and moves the friction knowledge into the
+reference.
 
-\subsection{Tire and friction identification for control}
-The Magic Formula~\cite{pacejka2012book} is the standard semi-empirical tire
-description for vehicle control, and brush models~\cite{fiala1954,svendenius2004brush}
-provide a physically based link between the curvature of the lateral force
-curve and the peak friction coefficient. Surveys of friction
-estimation~\cite{khaleghian2017survey,acosta2017friction} note that the peak
-friction becomes observable only when the tires are loaded well beyond their
-linear range, which ordinary driving does not always provide. On-track
-identification pipelines learn a residual dynamics model from driving data and
-extract Pacejka coefficients from a synthetic steady-state
-rollout~\cite{ontrack2025}. Minimum-time planning with a friction coefficient
-that varies along the track shows how a friction estimate can be used at the
-planning level rather than in the tracking controller~\cite{christ2021timeoptimal}.
+The Magic Formula~\cite{pacejka2012book} is the standard tire description for
+vehicle control, and brush models~\cite{fiala1954,svendenius2004brush} link the
+curvature of the lateral force curve to the peak friction. The peak friction
+becomes observable only when the tires are loaded well beyond their linear
+range~\cite{khaleghian2017survey,acosta2017friction}, which ordinary driving
+does not always provide. On-track identification learns a residual dynamics
+model from driving data and extracts Pacejka coefficients from a synthetic
+steady-state rollout~\cite{ontrack2025}, leaving the integration with a
+controller to the user. Time-optimal planning has used a friction estimate that
+varies along the track at the planning level~\cite{christ2021timeoptimal}.
 
-\subsection{Supervisory control, switching and gain scheduling}
-Supervisory control selects among a family of controllers on the basis of
-estimated performance, with hysteresis or dwell-time logic preventing
-chattering~\cite{morse1996supervisory,hespanha2003hysteresis}; the stability
-of the switched closed loop depends on the switching signal as well as on the
-individual loops~\cite{liberzon2003switching}. Gain scheduling interpolates
-controllers across operating points~\cite{rugh2000research}, and bumpless
-transfer conditions the incoming controller so that the actuator command is
-continuous at the switch~\cite{hanus1987conditioning,astrom1995adaptive}. In
-vehicle path tracking, switching has been used between linearised models inside
-a single MPC~\cite{awad2022model} and between geometric trackers blended by
-model probabilities~\cite{jung2025model}. Our search did not find a
-peer-reviewed design that conditions the switch from a geometric tracker to MPC
-on the MPC's acceptance of an identified tire model; this statement is bounded
-by the search reported in Section~\ref{sec:gap}.
+Supervisory control selects among a fixed family of controllers, with
+hysteresis or dwell-time logic against
+chattering~\cite{morse1996supervisory,hespanha2003hysteresis}, and the
+stability of the switched loop depends on the switching
+signal~\cite{liberzon2003switching}. Gain scheduling~\cite{rugh2000research}
+and bumpless transfer~\cite{hanus1987conditioning,astrom1995adaptive} keep the
+command continuous across operating points and switches. Vehicle path tracking
+has switched between linearised models inside one MPC~\cite{awad2022model} and
+blended geometric trackers by model probabilities~\cite{jung2025model}. The
+search of Section~\ref{sec:gap} found no peer-reviewed design that conditions
+the switch from a geometric tracker to MPC on the MPC's acceptance of an
+identified tire model.
 
-\subsection{Reference shaping, allocation and real-time architectures}
-Reference and command governors enforce constraints by modifying the reference
-given to a pre-stabilised loop instead of adding constraints to the
-controller~\cite{garone2017reference}. Control allocation distributes a demanded
-effort among redundant actuators~\cite{johansen2013control}; the present vehicle
-has a single steering and a single speed channel, so no allocation problem
-arises, but the friction ellipse used here plays an analogous role by dividing
-one friction budget between the lateral and longitudinal directions.
-Full autonomous racing stacks combine planning, MPC tracking and state
-estimation under real-time
-constraints~\cite{amz2020,forzaeth2024,heilmeier2020}. The solver tools used
-here, acados~\cite{acados2022} and HPIPM~\cite{hpipm2020}, provide structure-exploiting
-quadratic programming for MPC; real-time iteration schemes solve one
-linearised problem per sample~\cite{diehl2005realtime}. ROS~2 provides the
-middleware and quality-of-service settings on which such stacks are
-built~\cite{macenski2022robot}, and CARLA~\cite{carla2017} is a common
-simulator for them, although simulation fidelity limits how far motion-control
-results transfer to hardware~\cite{simfidelity2026}.
+Reference governors enforce constraints by modifying the reference of a
+pre-stabilised loop instead of constraining the
+controller~\cite{garone2017reference}. Control
+allocation~\cite{johansen2013control} does not arise for a vehicle with one
+steering and one speed channel, although the friction ellipse used here divides
+one friction budget between the lateral and longitudinal directions in a
+similar way. Autonomous racing stacks combine planning, MPC tracking and state
+estimation under real-time constraints~\cite{amz2020,forzaeth2024,heilmeier2020}.
+This work uses acados~\cite{acados2022} with HPIPM~\cite{hpipm2020} in a
+real-time iteration scheme~\cite{diehl2005realtime}, ROS~2~\cite{macenski2022robot}
+and CARLA~\cite{carla2017}; simulation fidelity limits how far such results
+transfer to hardware~\cite{simfidelity2026}. Table~\ref{tab:litmatrix}
+summarises the methods.
 
 \begin{table}[htbp]
-\caption{Literature matrix: representative methods, their strengths and
-limitations, and their relation to this work.}
+\caption{Literature matrix: representative methods, their limitation for the
+problem studied here, and their role in this work.}
 \label{tab:litmatrix}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{2.2cm}p{2.0cm}p{2.5cm}p{2.5cm}p{2.5cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
 \toprule
-Class & Works & Strength & Limitation & Relevance here\\
+Class & Works & Limitation; role here\\
 \midrule
-Geometric tracking & \cite{coulter1992implementation,snider2009automatic} & Model-free, robust at low speed & Ignores tire dynamics & Bootstrap and fallback controller\\
-LTV/nonlinear MPC & \cite{falcone2007predictive,kong2015kinematic,liniger2015} & Constraint handling, preview & Fixed tire model & Base of the tracking controller\\
-Envelope MPC & \cite{beal2013model,brown2017safe} & Stability envelope as constraints & Needs known friction & Grip limits enter the reference instead\\
-Robust/tube MPC & \cite{mayne2005robust,wischnewski2023tube} & Guarantees under bounded error & Conservative, needs error bounds & No guarantee claimed here\\
-Adaptive MPC & \cite{lorenzen2019robust,adetola2011robust} & Online model update with feasibility & Parametric structure, cost & Model update is external here\\
-Learning-based MPC & \cite{kabzan2019lbmpc,hewing2020cautious,rosolia2020learning} & Learns model error & Data and compute demand & Alternative adaptation route\\
-Friction-adaptive NMPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside prediction & NMPC cost & Closest objective; different mechanism\\
-On-track identification & \cite{ontrack2025} & Physical tire model from driving data & Integration left to user & Source of the identified model\\
-Supervisory switching & \cite{morse1996supervisory,hespanha2003hysteresis,liberzon2003switching} & Stability of switched loops & Controller family assumed fixed & Basis of the manager's design\\
-Bumpless transfer & \cite{hanus1987conditioning} & Continuous command at switch & Linear setting & Speed-blending handover\\
-Reference governors & \cite{garone2017reference} & Constraints via reference & Needs a constraint model & Closest analogue of the grip budget\\
+Geometric tracking & \cite{coulter1992implementation,snider2009automatic} & Ignores tire dynamics; bootstrap and fallback controller\\
+LTV and envelope MPC & \cite{falcone2007predictive,beal2013model,brown2017safe,liniger2015} & Assumes a known tire model; base of the tracker\\
+Robust, adaptive and learning MPC & \cite{mayne2005robust,lorenzen2019robust,kabzan2019lbmpc,rosolia2020learning} & Adapts inside the controller; model update is external here\\
+Friction-adaptive NMPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside a nonlinear program; closest objective\\
+On-track identification & \cite{ontrack2025} & Integration left to the user; source of the identified model\\
+Supervisory switching & \cite{morse1996supervisory,liberzon2003switching,hanus1987conditioning} & Controller family assumed fixed; basis of the manager\\
+Reference governors & \cite{garone2017reference} & Needs a constraint model; closest analogue of the grip budget\\
 \bottomrule
 \end{tabular}
 \end{table}
-
-Table~\ref{tab:litmatrix} summarises these methods. The methods closest in
-objective are the friction-adaptive nonlinear MPCs; they differ in mechanism,
-since they place the friction estimate inside the optimisation, while this work
-keeps a linear time-varying quadratic program and moves the friction knowledge
-into the reference.
 
 % === 3. GAP AND CONTRIBUTIONS ================================================
 \section{Research Gap and Contributions}
 \label{sec:gap}
 
-The literature provides tracking controllers that assume a tire model,
-adaptive and learning-based controllers that update the model inside the
-optimisation, and identification pipelines that produce a model for an
-unspecified consumer. Three questions are left between them: which controller
-drives while no admissible identified model exists, how admissibility is
-decided and acknowledged across process boundaries, and how an identified change
-in grip reaches the constraints of a controller whose optimisation problem is
-kept fixed. The novelty statements below are bounded by a keyword search of
-Crossref and publisher indexes, covering 2019--2025, for friction-adaptive MPC,
-supervisory switching between path-tracking controllers, and
-identification-in-the-loop MPC for vehicles; the closest matches found are
-cited in Section~\ref{sec:related}, and the search was not exhaustive.
+The literature leaves three questions open: which controller drives while no
+admissible identified model exists, how admissibility is decided and
+acknowledged across process boundaries, and how an identified change in grip
+reaches the constraints of a controller whose optimisation problem is kept
+fixed. The novelty statements are bounded by a keyword search of Crossref and
+publisher indexes (2019--2025) for friction-adaptive MPC, supervisory switching
+between path-tracking controllers and identification-in-the-loop vehicle MPC.
+The search was not exhaustive, and its closest matches are cited in
+Section~\ref{sec:related}.
 
 \begin{table}[htbp]
-\caption{Status of each element of the system. ``Adopted'' marks methods
-taken from prior work, ``engineering'' marks implementation choices without a
-scientific claim, ``improvement'' marks changes that fix a measured defect, and
-``contribution'' marks what this paper claims.}
+\caption{Status of each element of the system: adopted from prior work, an
+engineering choice without a scientific claim, an improvement that fixes a
+measured defect, or a contribution claimed here.}
 \label{tab:status}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{5.2cm}p{1.9cm}p{4.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.7cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
 \toprule
 Element & Status & Source or evidence\\
 \midrule
-Dynamic single-track model, Magic Formula, friction ellipse & Established & \cite{rajamani2012,pacejka2012book}\\
-LTV-MPC with one QP per sample & Adopted & \cite{falcone2007predictive,diehl2005realtime}\\
-acados OCP-QP with partial-condensing HPIPM & Adopted & \cite{acados2022,hpipm2020}\\
-Pure pursuit bootstrap controller & Adopted & \cite{coulter1992implementation}\\
+Single-track model, Magic Formula, friction ellipse; LTV-MPC with one QP per sample in acados/HPIPM; pure pursuit & Adopted & \cite{rajamani2012,pacejka2012book,falcone2007predictive,diehl2005realtime,acados2022,hpipm2020,coulter1992implementation}\\
 Residual identification and rollout Pacejka fit & Adopted and extended & \cite{ontrack2025}; Section~\ref{subsec:identifier}\\
-Linearisation about the steady-state cornering equilibrium & Engineering & Section~\ref{subsec:ltv}\\
-Stiffness-sized RK4 substeps, latency roll-forward & Engineering & Section~\ref{subsec:ltv}, \ref{subsec:latency}\\
-Online drivetrain-lag estimate & Improvement & Section~\ref{subsec:latency}\\
-Critical-speed cap in place of rejection & Improvement & Section~\ref{subsec:admission}\\
-Binding-axle ceiling with load transfer & Improvement & Section~\ref{subsec:budget}\\
+Steady-state linearisation, RK4 substeps, latency roll-forward & Engineering & Sections~\ref{subsec:ltv}, \ref{subsec:latency}\\
+Drivetrain-lag estimate, critical-speed cap, binding-axle ceiling & Improvement & Sections~\ref{subsec:latency}, \ref{subsec:admission}, \ref{subsec:budget}\\
 Manager FSM with admission-conditioned handover & Contribution 1 & Sections~\ref{sec:acm}, \ref{subsec:admission}\\
 Grip budget mapping identified quantities to reference limits & Contribution 2 & Section~\ref{subsec:budget}\\
 Decaying-surface evaluation and ablation & Contribution 3 & Sections~\ref{sec:method}, \ref{sec:results}\\
@@ -415,14 +374,14 @@ Decaying-surface evaluation and ablation & Contribution 3 & Sections~\ref{sec:me
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:status} classifies every element. The individual ingredients of
-the grip budget are established results (load transfer, the friction ellipse,
-the relation between cornering stiffness and understeer); the contribution is
-their combination into one reference-shaping law driven by an on-track
-identifier, and the protocol that tells the controller when that law's inputs
-are trustworthy. We do not claim a stability or recursive-feasibility guarantee
-for the switched, adapting closed loop; Section~\ref{subsec:feasibility} states
-which properties are argued and which are only observed.
+Table~\ref{tab:status} classifies every element. The ingredients of the grip
+budget (load transfer, the friction ellipse, the relation between cornering
+stiffness and understeer) are established results; the contribution is their
+combination into one reference-shaping law driven by an on-track identifier,
+together with the protocol that tells the controller when that law's inputs are
+trustworthy. No stability or recursive-feasibility guarantee is claimed for the
+switched, adapting closed loop; Section~\ref{subsec:feasibility} states which
+properties are argued and which are only observed.
 
 % === 4. ARCHITECTURE =========================================================
 \section{System Architecture}

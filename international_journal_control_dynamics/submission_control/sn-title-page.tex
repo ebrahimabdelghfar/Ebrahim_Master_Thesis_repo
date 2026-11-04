@@ -27,9 +27,9 @@
 
 \author[1,2]{\fnm{Mohamed} \sur{Abdelaziz}}
 
-\author[3]{\fnm{Sherif} \sur{Said}}
-
 \author[1]{\fnm{Mohamed} \sur{Elshalakani}}
+
+\author[3]{\fnm{Sherif} \sur{Said}}
 
 \affil*[1]{\orgdiv{Faculty of Engineering}, \orgname{Ain Shams University},
 \orgaddress{\city{Cairo}, \country{Egypt}}}
@@ -42,25 +42,24 @@
 
 \abstract{A tire model identified while the vehicle drives helps a path-tracking
 controller only if it reaches the controller safely and changes what the
-reference asks of the tires. This paper describes and evaluates such an integration for a full-scale
-Formula Student--class vehicle simulated in CARLA under ROS~2. A supervisory
-controller manager starts the vehicle under pure pursuit, admits identified
-Pacejka coefficient sets through a two-stage acknowledgement, and hands control
-to a linear time-varying model predictive controller only after that controller
-has accepted a set and six arming conditions hold. The predictive controller
-uses the identified tires in its prediction model and in a grip budget that
-shapes the reference from the identified peak friction, a binding-axle ceiling
-under braking, a fast friction estimate with uncertainty tightening and a
-friction ellipse. On a surface whose effective friction fell from 0.70 to 0.35
-under the moving vehicle, the integrated stack completed three timed laps at
-0.142 m RMS lateral error, with solve times below 1.8 ms against a 50 ms
-control period, and its reference exceeded the available friction only once,
-by 0.5\% for 1 s. The same controller fed by a saturated identifier left the
-track in its third lap, 110 s after its uncut reference began to exceed the
-plant's friction. In a single-run ablation, the vehicle also left
-the track when the grip budget or its uncertainty tightening was removed, each
-time after the reference had come to demand more friction than the plant
-had.}
+reference asks of the tires. This paper evaluates such an integration on a
+full-scale Formula Student--class vehicle simulated in CARLA under ROS~2. A
+supervisory controller manager starts the vehicle under pure pursuit and hands
+control to a linear time-varying model predictive controller only after it has
+acknowledged an identified Pacejka set and six arming conditions hold. The
+predictive controller uses the identified tires in its prediction model and in
+a grip budget that shapes the reference from the identified peak friction, a
+binding-axle ceiling under braking, a fast friction estimate with uncertainty
+tightening and a friction ellipse. On a surface whose effective friction fell
+from 0.70 to 0.35 under the moving vehicle, the integrated stack completed
+three timed laps at 0.142 m RMS lateral error, solving in under 1.8 ms per
+50 ms period, and its reference exceeded the available friction only once, by
+0.5\% for 1 s. The same controller fed by a saturated identifier left the track
+in its third lap, 110 s after its uncut reference began to exceed the plant's
+friction. A seven-arm ablation of the grip budget ran each arm once. The
+vehicle left the track when the grip budget or its uncertainty tightening was
+removed, each time after the reference demanded more friction than the plant
+had; single runs show that such departures can occur, not how often they do.}
 
 \keywords{Model predictive control, Path tracking, Supervisory control, Tire
 identification, Friction adaptation, Autonomous racing}

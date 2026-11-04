@@ -33,9 +33,7 @@
 \renewcommand{\thealgorithm}{S\arabic{algorithm}}
 \renewcommand{\thesection}{S\arabic{section}}
 
-\title{Supplementary material for ``Supervised integration of on-track tire
-identification with a grip-aware model predictive path-tracking controller: a
-full-scale simulation study''}
+\title{Supplementary material for ``Grip-aware model predictive path tracking with supervised on-track tire identification under decaying road friction''}
 \author{Ebrahim Abdelghfar, Mohamed Abdelaziz, Sherif Said and Mohamed Elshalakani}
 \date{}
 
@@ -99,7 +97,7 @@ Dynamic single-track model, Magic Formula, friction ellipse & Established & \cit
 LTV-MPC with one QP per sample & Adopted & \cite{falcone2007predictive,diehl2005realtime}\\
 acados OCP-QP with partial-condensing HPIPM & Adopted & \cite{acados2022,hpipm2020}\\
 Pure pursuit bootstrap controller & Adopted & \cite{coulter1992implementation}\\
-Residual identification and rollout Pacejka fit & Adopted and extended & \cite{ontrack2025}; on-track identifier subsection\\
+Residual identification and rollout Pacejka fit & Adopted and extended & \cite{ontrack2025} and the on-track identifier subsection\\
 Linearisation about the steady-state cornering equilibrium & Engineering & Discretisation and linearisation subsection\\
 Stiffness-sized RK4 substeps, latency roll-forward & Engineering & Discretisation and latency subsections\\
 Online drivetrain-lag estimate & Improvement & Latency and drivetrain compensation subsection\\
@@ -167,7 +165,7 @@ lateral error,
 \algline{10}{publish \texttt{/drive}, the enable flags and the state}
 \end{algorithm}
 
-\section{Additional result figures}
+\section{Additional results}
 
 Figure~\ref{fig:fsmtime} shows the manager's state over each of the two main
 runs. Each run passed through the same four states once, with no fall-back and
@@ -185,6 +183,20 @@ ended the run.}
 \label{fig:fsmtime}
 \end{figure}
 
+Figure~\ref{fig:laps} shows the path driven in each lap against the raceline,
+coloured by the manager's state. Both handovers fell in the first lap, on
+straights. The comparison run left the path where the sweeping bend at the top
+of the circuit joins the straight.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/laps_track_decay_mu.pdf}
+\caption{Driven path per lap against the raceline, coloured by the active
+state of the controller manager. Top: \oursarm{}, three timed laps and the
+run-out; bottom: \basearm{}, whose third lap ends at the collision.}
+\label{fig:laps}
+\end{figure}
+
 Figure~\ref{fig:lapspeed} colours the paths of the integrated run by
 longitudinal speed. The first lap averaged \SI{17.6}{\meter\per\second},
 because pure pursuit drove its first part at a fixed
@@ -199,6 +211,32 @@ reached \SI{27.8}{\meter\per\second} on the straights.
 $v_{x}$, with the raceline dashed. Each title gives the lap's mean speed.}
 \label{fig:lapspeed}
 \end{figure}
+
+Table~\ref{tab:sets} lists the six coefficient sets the integrated run admitted,
+with the peak factor each set carried and the plant friction at the moment of
+admission. After the first set the identified peak factor stayed
+\SIrange{26}{37}{\percent} above the plant friction.
+
+\begin{table}[H]
+\caption{Coefficient sets admitted in the integrated run. $\hat D=a_{P}/g$ is
+the identified peak factor, identical on both axles; $\mu$ is the plant's
+effective friction when the MPC applied the set.}
+\label{tab:sets}
+\centering
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Set & $t$ [\si{\second}] & $\hat D$ & $\mu$ & $\hat D/\mu$ & $C_{\alpha,f}$ / $C_{\alpha,r}$ [\si{\kilo\newton\per\radian}]\\
+\midrule
+1 & 79.6 & 1.006 & 0.644 & 1.56 & 15.3 / 14.8\\
+2 & 157.1 & 0.753 & 0.590 & 1.28 & 15.8 / 15.9\\
+3 & 234.2 & 0.708 & 0.536 & 1.32 & 15.5 / 15.7\\
+4 & 312.0 & 0.608 & 0.482 & 1.26 & 15.4 / 15.4\\
+5 & 388.2 & 0.585 & 0.428 & 1.37 & 14.8 / 15.1\\
+6 & 464.3 & 0.514 & 0.375 & 1.37 & 14.0 / 14.3\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Figure~\ref{fig:mu} shows the identified peak factor against the plant's
 effective friction on the identifier's simulation clock. In the integrated run
