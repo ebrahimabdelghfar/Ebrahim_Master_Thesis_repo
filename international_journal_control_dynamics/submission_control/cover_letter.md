@@ -1,6 +1,6 @@
 # Cover letter
 
-25-September-2026
+10-November-2026
 
 To the Editor-in-Chief  
 *International Journal of Dynamics and Control*

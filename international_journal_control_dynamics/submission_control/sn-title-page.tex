@@ -43,7 +43,7 @@
 \abstract{A tire model identified while the vehicle drives helps a path-tracking
 controller only if it reaches the controller safely and changes what the
 reference asks of the tires. This paper evaluates such an integration on a
-full-scale Formula Student--class vehicle simulated in CARLA under ROS~2. A
+full-scale Formula Student--class vehicle simulated in CARLA. A
 supervisory controller manager starts the vehicle under pure pursuit and hands
 control to a linear time-varying model predictive controller only after it has
 acknowledged an identified Pacejka set and six arming conditions hold. The
@@ -52,7 +52,7 @@ a grip budget that shapes the reference from the identified peak friction, a
 binding-axle ceiling under braking, a fast friction estimate with uncertainty
 tightening and a friction ellipse. On a surface whose effective friction fell
 from 0.70 to 0.35 under the moving vehicle, the integrated stack completed
-three timed laps at 0.142 m RMS lateral error, solving in under 1.8 ms per
+three timed laps at 0.142 m root-mean-square lateral error, solving in under 1.8 ms per
 50 ms period, and its reference exceeded the available friction only once, by
 0.5\% for 1 s. The same controller fed by a saturated identifier left the track
 in its third lap, 110 s after its uncut reference began to exceed the plant's
@@ -84,7 +84,7 @@ All authors read and approved the final manuscript.
 \bmhead{Funding}
 No funding was received to assist with the preparation of this manuscript.
 
-\section*{Declarations}
+\section*{Statements and Declarations}
 
 \begin{itemize}
 \item \textbf{Data Availability}
@@ -111,7 +111,7 @@ On-Track System Identification at Full Scale: A Simulation Study'',
 manuscript under review at the \emph{International Journal of Dynamics and
 Control} (unpublished). The blinded manuscript refers to it anonymously.
 
-\item \textbf{Conflict of Interest}
+\item \textbf{Competing Interests}
 The authors declare no competing interests relevant to the content of this
 article.
 

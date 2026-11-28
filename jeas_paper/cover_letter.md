@@ -1,8 +1,7 @@
 # Cover letter
 
-<!-- Set the date on the day of submission. Submit only after the IJDC
-     manuscript of the same work has been withdrawn, and never alongside the
-     Part D version in meche_paper/: the letter confirms the work is not under
+<!-- Set the date on the day of submission. Never submit the IJDC or Part D
+     versions alongside this one: the letter confirms the work is not under
      consideration elsewhere. -->
 DD-Month-2026
 

@@ -151,7 +151,7 @@
 \abstract{A tire model identified while the vehicle drives helps a path-tracking
 controller only if it reaches the controller safely and changes what the
 reference asks of the tires. This paper evaluates such an integration on a
-full-scale Formula Student--class vehicle simulated in CARLA under ROS~2. A
+full-scale Formula Student--class vehicle simulated in CARLA. A
 supervisory controller manager starts the vehicle under pure pursuit and hands
 control to a linear time-varying model predictive controller only after it has
 acknowledged an identified Pacejka set and six arming conditions hold. The
@@ -160,7 +160,7 @@ a grip budget that shapes the reference from the identified peak friction, a
 binding-axle ceiling under braking, a fast friction estimate with uncertainty
 tightening and a friction ellipse. On a surface whose effective friction fell
 from 0.70 to 0.35 under the moving vehicle, the integrated stack completed
-three timed laps at 0.142 m RMS lateral error, solving in under 1.8 ms per
+three timed laps at 0.142 m root-mean-square lateral error, solving in under 1.8 ms per
 50 ms period, and its reference exceeded the available friction only once, by
 0.5\% for 1 s. The same controller fed by a saturated identifier left the track
 in its third lap, 110 s after its uncut reference began to exceed the plant's
@@ -206,13 +206,13 @@ change the reference the controller tracks.
 
 This paper studies those integration questions on a full-scale vehicle model in
 simulation. The identifier, the supervisor and the controller run as separate
-ROS~2 nodes on a Formula Student--class vehicle in CARLA, and the evaluation
+Robot Operating System~2 (ROS~2) nodes on a Formula Student--class vehicle in CARLA, and the evaluation
 uses a surface whose friction halves while the vehicle drives. Three research
 questions organise the work. RQ1 asks how a supervisor can couple controller
 switching to model admission so that the predictive controller never drives on
 a model it has not accepted. RQ2 asks how identified tire quantities can be
 mapped into the constraints of a linear time-varying MPC without adding
-constraints to its quadratic program. RQ3 asks what the resulting closed loop
+constraints to its quadratic program (QP). RQ3 asks what the resulting closed loop
 achieves, and which parts of the integration carry the result, on a surface
 whose grip decays under the vehicle.
 
@@ -329,7 +329,7 @@ Class & Works & Limitation; role here\\
 Geometric tracking & \cite{coulter1992implementation,snider2009automatic} & Ignores tire dynamics; bootstrap and fallback controller\\
 LTV and envelope MPC & \cite{falcone2007predictive,beal2013model,brown2017safe,liniger2015} & Assumes a known tire model; base of the tracker\\
 Robust, adaptive and learning MPC & \cite{mayne2005robust,lorenzen2019robust,kabzan2019lbmpc,rosolia2020learning} & Adapts inside the controller; model update is external here\\
-Friction-adaptive NMPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside a nonlinear program; closest objective\\
+Friction-adaptive nonlinear MPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside a nonlinear program; closest objective\\
 On-track identification & \cite{ontrack2025} & Integration left to the user; source of the identified model\\
 Supervisory switching & \cite{morse1996supervisory,liberzon2003switching,hanus1987conditioning} & Controller family assumed fixed; basis of the manager\\
 Reference governors & \cite{garone2017reference} & Needs a constraint model; closest analogue of the grip budget\\
@@ -365,9 +365,9 @@ Element & Status & Source or evidence\\
 \midrule
 Single-track model, Magic Formula, friction ellipse; LTV-MPC with one QP per sample in acados/HPIPM; pure pursuit & Adopted & \cite{rajamani2012,pacejka2012book,falcone2007predictive,diehl2005realtime,acados2022,hpipm2020,coulter1992implementation}\\
 Residual identification and rollout Pacejka fit & Adopted and extended & \cite{ontrack2025}; Section~\ref{subsec:identifier}\\
-Steady-state linearisation, RK4 substeps, latency roll-forward & Engineering & Sections~\ref{subsec:ltv}, \ref{subsec:latency}\\
+Steady-state linearisation, Runge--Kutta substeps, latency roll-forward & Engineering & Sections~\ref{subsec:ltv}, \ref{subsec:latency}\\
 Drivetrain-lag estimate, critical-speed cap, binding-axle ceiling & Improvement & Sections~\ref{subsec:latency}, \ref{subsec:admission}, \ref{subsec:budget}\\
-Manager FSM with admission-conditioned handover & Contribution 1 & Sections~\ref{sec:acm}, \ref{subsec:admission}\\
+Manager state machine with admission-conditioned handover & Contribution 1 & Sections~\ref{sec:acm}, \ref{subsec:admission}\\
 Grip budget mapping identified quantities to reference limits & Contribution 2 & Section~\ref{subsec:budget}\\
 Decaying-surface evaluation and ablation & Contribution 3 & Sections~\ref{sec:method}, \ref{sec:results}\\
 \bottomrule
@@ -394,7 +394,7 @@ The identification layer consists of the on-track identifier, which publishes
 Pacejka coefficient sets for both axles, and a fast friction fit that publishes
 a peak-friction estimate with its standard deviation once per second. The
 control layer consists of the controller manager, which is the only node that
-writes \texttt{/drive}, the LTV-MPC path tracker and a pure-pursuit tracker.
+writes \texttt{/drive}, the LTV-MPC path tracker and a pure-pursuit (PP) tracker.
 Both trackers compute commands continuously; the manager's enable flags
 decide which one's command is forwarded.
 
@@ -404,7 +404,7 @@ decide which one's command is forwarded.
 \caption{System architecture. Solid arrows are topics and dashed arrows are
 service calls. A tire set passes two acknowledgements: the manager stores it
 after a plausibility check (ack~1), and the MPC applies it after its own
-admission check (ack~2). The fast friction estimate goes to the MPC directly.}
+admission check (ack~2). The fast friction estimate goes to the MPC directly}
 \label{fig:arch}
 \end{figure}
 
@@ -478,7 +478,7 @@ has issued its first command.
 \centering
 \includegraphics[width=0.95\textwidth]{Figures/fsm.pdf}
 \caption{Finite-state machine of the controller manager. $t_{s}$ is the time the
-switch began and $G_{1..6}$ are the arming conditions of Eq.~\eqref{eq:arming}.}
+switch began and $G_{1..6}$ are the arming conditions of Eq.~\eqref{eq:arming}}
 \label{fig:fsm}
 \end{figure}
 
@@ -658,7 +658,7 @@ Section~\ref{subsec:latency} converts into a speed command.
 
 \subsection{Discretisation and linearisation}
 \label{subsec:ltv}
-The model is integrated with an explicit fourth-order Runge--Kutta scheme whose
+The model is integrated with an explicit fourth-order Runge--Kutta (RK4) scheme whose
 number of substeps over a stage of length $\Delta t$ is sized to the fastest
 lateral mode,
 \begin{equation}
@@ -740,7 +740,7 @@ $\Delta t\in[\num{0.05},\num{0.07}]\,\si{\second}$, which gives a preview of
 \SIrange{1.0}{1.4}{\second}. $\Delta t_{\min}$ is held at the control period
 $T_{c}=\SI{0.05}{\second}$. The rate terms are handled by augmenting the state
 with the previous input, giving eight states and two inputs per stage, and
-Eq.~\eqref{eq:ocp} is solved as an OCP-QP in acados~\cite{acados2022} with
+Eq.~\eqref{eq:ocp} is solved as a structured optimal-control QP in acados~\cite{acados2022} with
 partial-condensing HPIPM~\cite{hpipm2020} (condensing horizon 5, tolerances
 $10^{-4}$, warm start). One QP is solved per control period, in the manner of a
 real-time iteration~\cite{diehl2005realtime} whose linearisation point is the
@@ -1010,7 +1010,7 @@ MPC rate, horizon & \SI{20}{\hertz}, $N=20$ & preview \SIrange{1.0}{1.4}{\second
 \label{subsec:surface}
 Both runs follow a closed \SI{5828.2}{\meter} raceline of \num{2916} waypoints
 generated with a minimum-curvature optimiser~\cite{heilmeier2020,tumracetraj},
-with reference speeds of \SIrange{9.62}{25.78}{\meter\per\second} and a peak
+with reference speeds of \SIrange{9.62}{27.78}{\meter\per\second} and a peak
 lateral demand $\max v_{\mathrm{rl}}^{2}|\kappa|=\SI{4.98}{\meter\per\second\squared}$
 (\SI{0.51}{\g}) (Figure~\ref{fig:raceline}). The speed cap $v_{\max}$ binds on
 the straights. During the run, a schedule node drives the configured wheel
@@ -1039,7 +1039,7 @@ the marked corner, of radius \SI{18.7}{\meter}, is the tightest. (b) Speed
 along the lap. (c) $v^{2}|\kappa|$ along the lap, with the optimiser's
 \SI{5.0}{\meter\per\second\squared} envelope dashed and the surface's
 initial \SI{0.70}{\g} dotted. As the surface decays, the dotted level drops
-below the solid curve.}
+below the solid curve}
 \label{fig:raceline}
 \end{figure}
 
@@ -1064,8 +1064,8 @@ ablation of Section~\ref{subsec:ablation}.
 \subsection{Metrics}
 Tracking is scored by the lateral and heading errors of
 Eq.~\eqref{eq:acmerr}, logged by an independent benchmark node at
-\SI{50}{\hertz} and split by the active controller. We report the RMS lateral
-error, the median, 95th percentile and maximum of $|e_{y}|$, and the RMS
+\SI{50}{\hertz} and split by the active controller. We report the root-mean-square (RMS)
+lateral error, the median, 95th percentile and maximum of $|e_{y}|$, and the RMS
 heading error. Control smoothness is the RMS and maximum rate of the published
 steering command between consecutive samples in \texttt{RUNNING\_MPC}, and the
 handover transient is the steering discontinuity at the start of the switch.
@@ -1131,7 +1131,7 @@ its health test of Section~\ref{sec:acm} does not include the tracking error.
 \caption{Active state of the controller manager over each run. Top:
 \oursarm{}; bottom: \basearm{}, where the dotted line marks the first sample
 with $|e_{y}|>\SI{1}{\meter}$ and the dash-dotted line the collision that
-ended the run.}
+ended the run}
 \label{fig:fsmtime}
 \end{figure}
 
@@ -1179,7 +1179,7 @@ below \SI{0.063}{\meter} and $|\delta|$ below \SI{0.002}{\radian} in both runs.
 \caption{Commanded and measured speed, steering command and lateral error
 around the handover, with the supervisor state shaded. Left: \oursarm{};
 right: \basearm{}. Time is measured from the start of
-\texttt{SWITCHING\_TO\_MPC}.}
+\texttt{SWITCHING\_TO\_MPC}}
 \label{fig:handover}
 \end{figure}
 
@@ -1199,7 +1199,7 @@ trend while the grip halved.
 \includegraphics[width=\textwidth]{Figures/control_timeseries_panels_by_scenario_decay_mu.pdf}
 \caption{Lateral error, heading error, speed and MPC solve time over both runs,
 with the active supervisor state shaded. Left column: \oursarm{}; right column:
-\basearm{}, whose run ends at the dash-dotted marker.}
+\basearm{}, whose run ends at the dash-dotted marker}
 \label{fig:panels}
 \end{figure}
 
@@ -1253,7 +1253,7 @@ until the collision ended the run.
 \includegraphics[width=\textwidth]{Figures/laps_track_decay_mu.pdf}
 \caption{Driven path per lap against the raceline, coloured by the active
 state of the controller manager. Top: \oursarm{}, three timed laps and the
-run-out; bottom: \basearm{}, whose third lap ends at the collision.}
+run-out; bottom: \basearm{}, whose third lap ends at the collision}
 \label{fig:laps}
 \end{figure}
 
@@ -1268,7 +1268,7 @@ reached \SI{27.8}{\meter\per\second} on the straights.
 \centering
 \includegraphics[width=\textwidth]{Figures/laps_speed_decay_mu.pdf}
 \caption{Driven path per lap of \oursarm{}, coloured by longitudinal speed
-$v_{x}$, with the raceline dashed. Each title gives the lap's mean speed.}
+$v_{x}$, with the raceline dashed. Each title gives the lap's mean speed}
 \label{fig:lapspeed}
 \end{figure}
 
@@ -1310,7 +1310,7 @@ Set & $t$ [\si{\second}] & $\hat D$ & $\mu$ & $\hat D/\mu$ & $C_{\alpha,f}$ / $C
 \includegraphics[width=\textwidth]{Figures/mu_timeseries_by_scenario_decay_mu.pdf}
 \caption{Identified peak factor $D$ against the plant's effective friction on
 the identifier's simulation clock, per axle. Top: \oursarm{}; bottom:
-\basearm{}, whose $D$ stays on its upper bound.}
+\basearm{}, whose $D$ stays on its upper bound}
 \label{fig:mu}
 \end{figure}
 
@@ -1341,7 +1341,7 @@ run; the vehicle stayed on the path.
 Eq.~\eqref{eq:limits} and peak lateral demand of the reference, against the
 plant's $\mu g$, reconstructed from the MPC's re-cut log. Top: \oursarm{};
 bottom: \basearm{}. The commanded schedule and the run clock start within a
-few seconds of each other.}
+few seconds of each other}
 \label{fig:budget}
 \end{figure}
 
@@ -1430,7 +1430,7 @@ No grip budget & 2 & 385.9 & 0.43 & 0.167 & 1.18 & 111.1 & 6.50 & 0.053 & 21.70\
 Eq.~\eqref{eq:rho}, under MPC in the seven ablation runs, up to the first
 sample with $|e_{y}|>\SI{1}{\meter}$ (crosses). The dashed line marks a
 reference that asks for all of the plant's friction. The flat segments after
-$t\approx\SI{490}{\second}$ are the run-out, on a surface held constant.}
+$t\approx\SI{490}{\second}$ are the run-out, on a surface held constant}
 \label{fig:ablrho}
 \end{figure}
 
@@ -1659,11 +1659,11 @@ followed by transfer to a physical vehicle.
 
 \backmatter
 
-\section*{Declarations}
+\section*{Statements and Declarations}
 
 \begin{itemize}
 \item \textbf{Data Availability}
-Every figure and table in Section~\ref{sec:results} is generated from CSV files
+Every figure and table in Section~\ref{sec:results} is generated from comma-separated values (CSV) files
 exported by the benchmark nodes during the runs, and the grip-budget
 reconstruction is generated from the run logs by a script released with the
 code. The exported data will be released with the source repositories; the
@@ -1676,7 +1676,7 @@ simulator bridge and the benchmarking tools are released as open source. The
 links are withheld from this blinded manuscript and are given on the title
 page.
 
-\item \textbf{Conflict of Interest}
+\item \textbf{Competing Interests}
 The authors declare no competing interests relevant to the content of this
 article.
 

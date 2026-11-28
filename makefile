@@ -81,7 +81,8 @@ SCENARIOS?=$(WORKSPACE)/benchmark_runner/scenarios.yaml
 # running (cd /home/ebrahim/Carla_ASU_Bridge && make launch_carla_sim AUTO_START=false);
 # this only drives the bridge's lifecycle. Pass ONLY=<name> to run one scenario.
 run_benchmark_scenarios:
-	@source /opt/ros/humble/setup.bash && source ${WORKSPACE}/install/setup.bash && \
+	@source $(HOME)/anaconda3/etc/profile.d/conda.sh && conda activate $(ENV_NAME) && \
+	source /opt/ros/humble/setup.bash && source ${WORKSPACE}/install/setup.bash && \
 	source $(CARLA_BRIDGE_SETUP) && \
 	MPLBACKEND=Agg python3 $(WORKSPACE)/benchmark_runner/run_benchmark.py \
 	--config $(SCENARIOS) $(if $(ONLY),--only $(ONLY))
